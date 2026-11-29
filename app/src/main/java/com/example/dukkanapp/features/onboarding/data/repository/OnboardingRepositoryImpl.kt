@@ -10,9 +10,9 @@ class OnboardingRepositoryImpl @Inject constructor(
     private val localDataSource: OnboardingPreferenceLocalDataSource
 ) : OnboardingRepository {
     override fun getPages(): List<OnboardingPageModel> = listOf(
-        OnboardingPageModel(id = "discover"),
-        OnboardingPageModel(id = "checkout"),
-        OnboardingPageModel(id = "shopping"),
+        OnboardingPageModel(id = OnboardingPageModel.SHOP),
+        OnboardingPageModel(id = OnboardingPageModel.DELIVERY),
+        OnboardingPageModel(id = OnboardingPageModel.PAY),
     )
 
     override suspend fun hasSeenOnboarding(): Boolean {
