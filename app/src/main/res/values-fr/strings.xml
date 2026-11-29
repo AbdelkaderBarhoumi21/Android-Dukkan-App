@@ -1,12 +1,18 @@
 <resources>
+    <!-- App -->
     <string name="app_name">Dukkan App</string>
+    <string name="logo_wordmark">dukkan</string>
 
     <!-- Common actions -->
     <string name="action_continue">Continuer</string>
     <string name="action_next">Suivant</string>
     <string name="action_get_started">Commencer</string>
     <string name="action_log_in">Se connecter</string>
-    <string name="divider_or">OU</string>
+    <string name="action_change">Modifier</string>
+    <string name="action_resend">Renvoyer</string>
+    <string name="action_open_email_app">Ouvrir l’app e-mail</string>
+    <string name="resend_prompt">Pas reçu&#160;?</string>
+    <string name="resend_in">Renvoyer dans %1$s</string>
 
     <!-- Content descriptions -->
     <string name="cd_back">Retour</string>
@@ -36,51 +42,53 @@
     <string name="onboarding_shopping_title">Shopping facile et agréable</string>
     <string name="onboarding_shopping_subtitle">Commencez vos achats maintenant et profitez d\'un monde de commodité !</string>
 
-    <!-- Auth (shared by login and sign up) -->
-    <string name="auth_email_placeholder">Adresse e-mail</string>
-    <string name="auth_password_placeholder">Mot de passe</string>
-    <string name="auth_already_have_account">Vous avez déjà un compte ?</string>
+    <!-- Auth: shared fields, social and legal -->
     <string name="label_email">E-mail</string>
     <string name="label_password">Mot de passe</string>
+    <string name="label_full_name">Nom complet</string>
+    <string name="auth_email_placeholder">Adresse e-mail</string>
+    <string name="placeholder_full_name">Votre nom complet</string>
+    <string name="helper_email_ok">Parfait</string>
+    <string name="auth_already_have_account">Vous avez déjà un compte ?</string>
     <string name="auth_or_continue_with">ou continuer avec</string>
     <string name="auth_google">Google</string>
     <string name="auth_facebook">Facebook</string>
-
-    <!-- Auth options -->
     <string name="auth_terms">Conditions</string>
     <string name="auth_privacy">Politique de confidentialité</string>
-    <string name="auth_legal_consent">En continuant, vous acceptez les %1$s et la %2$s</string>
+
+    <!-- Password strength -->
+    <string name="password_strength_weak">Faible</string>
+    <string name="password_strength_fair">Moyen</string>
+    <string name="password_strength_good">Bon</string>
+    <string name="password_strength_strong">Fort</string>
+    <string name="password_strength_format">%1$s · 8 caractères min., un chiffre et un symbole</string>
+
+    <!-- Welcome (Figma 02.1) -->
     <string name="auth_welcome_title">Bienvenue sur Dukkan</string>
     <string name="auth_welcome_subtitle">Mode, high-tech, beauté et maison — des boutiques près de chez vous, livrés rapidement.</string>
-    <string name="auth_perk_fast">30 min</string>
-    <string name="auth_perk_cash">Paiement à la livraison</string>
-    <string name="auth_perk_returns">Retours faciles</string>
     <string name="auth_welcome_google">Continuer avec Google</string>
     <string name="auth_welcome_facebook">Continuer avec Facebook</string>
     <string name="auth_welcome_email">Continuer avec l\'e-mail</string>
     <string name="auth_welcome_or">ou</string>
-    <string name="auth_options_title">Bon retour</string>
-    <string name="auth_options_subtitle">Connectez-vous pour accéder à votre compte et reprendre vos achats</string>
-    <string name="auth_options_or_continue_with">Ou continuer avec</string>
-    <string name="auth_options_google">Se connecter avec Google</string>
-    <string name="auth_options_apple">Continuer avec Apple</string>
-    <string name="auth_options_email">Continuer avec l\'e-mail</string>
-    <string name="auth_options_guest">Continuer en tant qu\'invité</string>
+    <string name="auth_perk_fast">30 min</string>
+    <string name="auth_perk_cash">Paiement à la livraison</string>
+    <string name="auth_perk_returns">Retours faciles</string>
+    <string name="auth_legal_consent">En continuant, vous acceptez les %1$s et la %2$s</string>
 
-    <!-- Login -->
+    <!-- Log in (Figma 02.2) -->
     <string name="login_title">Bon retour</string>
     <string name="login_subtitle">Connectez-vous pour suivre vos commandes et voir vos coupons.</string>
     <string name="login_remember_me">Rester connecté</string>
     <string name="login_forgot_password">Mot de passe oublié ?</string>
-    <string name="login_loading">Connexion en cours…</string>
     <string name="login_no_account">Nouveau sur Dukkan ?</string>
-    <string name="login_sign_up">Créer un compte</string>
 
-    <!-- Forget password -->
-    <string name="forgetpassword_title">Mot de passe oublié ?</string>
-    <string name="forgetpassword_subtitle">Pas d\'inquiétude ! Saisissez votre e-mail et nous vous enverrons un lien de réinitialisation.</string>
-    <string name="forgetpassword_send_reset_link">Envoyer le lien de réinitialisation</string>
-    <string name="forgetpassword_back_to_login">Retour à la connexion</string>
+    <!-- Sign up (Figma 02.3) -->
+    <string name="signup_step">%1$d/%2$d</string>
+    <string name="signup_title">Créez votre compte</string>
+    <string name="signup_subtitle">C\'est gratuit et ça prend moins d\'une minute.</string>
+    <string name="signup_accept_terms">J’accepte les %1$s et la %2$s</string>
+    <string name="signup_marketing_opt_in">Recevoir les offres par e-mail</string>
+    <string name="signup_create_account">Créer un compte</string>
 
     <!-- Forgot password (Figma 02.4) -->
     <string name="forgot_title">Réinitialiser le mot de passe</string>
@@ -89,33 +97,27 @@
     <string name="forgot_sent_title">Consultez votre boîte de réception</string>
     <string name="forgot_sent_body">Lien envoyé à %1$s</string>
     <string name="forgot_sent_expiry">Il expire dans 1 heure.</string>
-    <string name="forgot_toast_sent">Lien de réinitialisation envoyé</string>
-    <string name="action_open_email_app">Ouvrir l’app e-mail</string>
-    <string name="resend_prompt">Pas reçu&#160;?</string>
-    <string name="resend_in">Renvoyer dans %1$s</string>
-    <string name="action_resend">Renvoyer</string>
 
-    <!-- Sign up -->
-    <string name="signup_title">Créez votre compte</string>
-    <string name="signup_subtitle">C\'est gratuit et ça prend moins d\'une minute.</string>
+    <!-- Old forgot / reset password screens: delete after those screens are migrated -->
+    <string name="forgetpassword_title">Mot de passe oublié ?</string>
+    <string name="forgetpassword_subtitle">Pas d\'inquiétude ! Saisissez votre e-mail et nous vous enverrons un lien de réinitialisation.</string>
+    <string name="forgetpassword_send_reset_link">Envoyer le lien de réinitialisation</string>
+    <string name="forgetpassword_back_to_login">Retour à la connexion</string>
     <string name="signup_confirm_password_placeholder">Confirmer le mot de passe</string>
-    <string name="signup_button">Créer un compte</string>
-    <string name="signup_loading">Création du compte…</string>
-    <string name="signup_step">%1$d/%2$d</string>
-    <string name="label_full_name">Nom complet</string>
-    <string name="placeholder_full_name">Votre nom complet</string>
-    <string name="helper_email_ok">Parfait</string>
-    <string name="signup_accept_terms">J’accepte les %1$s et la %2$s</string>
-    <string name="signup_marketing_opt_in">Recevoir les offres par e-mail</string>
-    <string name="signup_create_account">Créer un compte</string>
-    <string name="error_full_name_empty">Saisissez votre nom complet</string>
-    <string name="error_terms_not_accepted">Veuillez accepter les conditions pour continuer</string>
+
+    <!-- All set (Figma 02.5) -->
+    <string name="all_set_title">Tout est prêt, %1$s&#160;!</string>
+    <string name="all_set_body">Votre compte est prêt. Voici un petit cadeau de bienvenue pour commencer.</string>
+    <string name="all_set_gift_title">3 livraisons offertes</string>
+    <string name="all_set_gift_subtitle" formatted="false">Plus 15&#160;% de remise avec WELCOME15</string>
+    <string name="all_set_unlocked">Débloqué</string>
+    <string name="action_add_address">Ajouter mon adresse</string>
+    <string name="action_start_shopping">Commencer mes achats</string>
 
     <!-- Email verification (Figma 02.6 / 02.7) -->
     <string name="verify_title">Vérifiez votre e-mail</string>
     <string name="verify_subtitle">Nous avons envoyé un lien de vérification dans votre boîte.</string>
     <string name="verify_sent_to">Envoyé à</string>
-    <string name="action_change">Modifier</string>
     <string name="verify_step1_title">Ouvrez l’e-mail de Dukkan</string>
     <string name="verify_step1_body">Objet&#160;: « Vérifiez votre compte Dukkan »</string>
     <string name="verify_step2_title">Appuyez sur « Vérifier mon e-mail »</string>
@@ -129,25 +131,20 @@
     <string name="verify_help_spam">Vérifiez les spams ou promotions, ou cherchez « Dukkan ».</string>
     <string name="verify_help_expiry">Les liens expirent après 24 heures.</string>
     <string name="verify_resend_link">Renvoyer le lien</string>
+    <string name="email_verification_no_email_app">Aucune application e-mail trouvée sur cet appareil.</string>
+    <string name="email_verification_resent_success">E-mail de vérification envoyé. Consultez votre boîte de réception.</string>
 
-    <!-- All set (Figma 02.5) -->
-    <string name="all_set_title">Tout est prêt, %1$s&#160;!</string>
-    <string name="all_set_body">Votre compte est prêt. Voici un petit cadeau de bienvenue pour commencer.</string>
-    <string name="all_set_gift_title">3 livraisons offertes</string>
-    <string name="all_set_gift_subtitle" formatted="false">Plus 15&#160;% de remise avec WELCOME15</string>
-    <string name="all_set_unlocked">Débloqué</string>
-    <string name="action_add_address">Ajouter mon adresse</string>
-    <string name="action_start_shopping">Commencer mes achats</string>
-
-    <!-- Validation (ValidationError.toUiText) -->
+    <!-- Validation errors (ValidationError.toUiText) -->
     <string name="validation_email_empty">Veuillez saisir votre e-mail</string>
     <string name="validation_email_invalid">Saisissez une adresse e-mail valide</string>
     <string name="validation_password_empty">Veuillez saisir votre mot de passe</string>
     <string name="validation_password_too_short">Le mot de passe doit contenir au moins %1$d caractères</string>
     <string name="validation_confirm_password_empty">Veuillez confirmer votre mot de passe</string>
     <string name="validation_passwords_mismatch">Les mots de passe ne correspondent pas</string>
+    <string name="error_full_name_empty">Saisissez votre nom complet</string>
+    <string name="error_terms_not_accepted">Veuillez accepter les conditions pour continuer</string>
 
-    <!-- Generic failures (AppFailure.toUiText) -->
+    <!-- Failures (AppFailure.toUiText) -->
     <string name="error_no_connection">Pas de connexion Internet. Vérifiez votre réseau et réessayez.</string>
     <string name="error_service_unavailable">Le service est temporairement indisponible. Veuillez réessayer plus tard.</string>
     <string name="error_too_many_requests">Trop de tentatives. Veuillez patienter un instant et réessayer.</string>
@@ -165,12 +162,5 @@
     <string name="error_already_exists">Cet élément existe déjà.</string>
     <string name="error_conflict">Cet élément a été modifié ailleurs. Veuillez actualiser et réessayer.</string>
     <string name="error_unknown">Une erreur s\'est produite. Veuillez réessayer.</string>
-    <!-- values-fr/strings.xml -->
     <string name="error_storage_unavailable">Impossible d\'enregistrer sur cet appareil. Vérifiez l\'espace de stockage et réessayez.</string>
-    <string name="logo_wordmark">dukkan</string>
-    <string name="password_strength_weak">Faible</string>
-    <string name="password_strength_fair">Moyen</string>
-    <string name="password_strength_good">Bon</string>
-    <string name="password_strength_strong">Fort</string>
-    <string name="password_strength_format">%1$s · 8 caractères min., un chiffre et un symbole</string>
 </resources>

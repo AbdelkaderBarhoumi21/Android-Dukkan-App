@@ -15,4 +15,6 @@ fun ValidationError.toUiText(): AppUiText = when (this) {
 
     ValidationError.ConfirmPasswordEmpty -> AppUiText.Res(R.string.validation_confirm_password_empty)
     ValidationError.PasswordsMismatch -> AppUiText.Res(R.string.validation_passwords_mismatch)
+    ValidationError.FullNameEmpty -> AppUiText.Res(R.string.error_full_name_empty)
+    ValidationError.TermsNotAccepted -> AppUiText.Res(R.string.error_terms_not_accepted)
 }

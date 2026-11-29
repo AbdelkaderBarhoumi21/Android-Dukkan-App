@@ -1,12 +1,18 @@
 <resources>
+    <!-- App -->
     <string name="app_name">تطبيق دكان</string>
+    <string name="logo_wordmark">دكّان</string>
 
     <!-- Common actions -->
     <string name="action_continue">متابعة</string>
     <string name="action_next">التالي</string>
     <string name="action_get_started">ابدأ الآن</string>
     <string name="action_log_in">تسجيل الدخول</string>
-    <string name="divider_or">أو</string>
+    <string name="action_change">تغيير</string>
+    <string name="action_resend">إعادة الإرسال</string>
+    <string name="action_open_email_app">فتح تطبيق البريد</string>
+    <string name="resend_prompt">لم يصلك؟</string>
+    <string name="resend_in">إعادة الإرسال خلال %1$s</string>
 
     <!-- Content descriptions -->
     <string name="cd_back">رجوع</string>
@@ -36,51 +42,53 @@
     <string name="onboarding_shopping_title">تسوق سهل وممتع</string>
     <string name="onboarding_shopping_subtitle">ابدأ التسوق الآن واستمتع بعالم من الراحة!</string>
 
-    <!-- Auth (shared by login and sign up) -->
-    <string name="auth_email_placeholder">البريد الإلكتروني</string>
-    <string name="auth_password_placeholder">كلمة المرور</string>
-    <string name="auth_already_have_account">لديك حساب بالفعل؟</string>
+    <!-- Auth: shared fields, social and legal -->
     <string name="label_email">البريد الإلكتروني</string>
     <string name="label_password">كلمة المرور</string>
+    <string name="label_full_name">الاسم الكامل</string>
+    <string name="auth_email_placeholder">البريد الإلكتروني</string>
+    <string name="placeholder_full_name">اسمك الكامل</string>
+    <string name="helper_email_ok">يبدو جيدًا</string>
+    <string name="auth_already_have_account">لديك حساب بالفعل؟</string>
     <string name="auth_or_continue_with">أو تابع باستخدام</string>
     <string name="auth_google">Google</string>
     <string name="auth_facebook">Facebook</string>
-
-    <!-- Auth options -->
     <string name="auth_terms">الشروط</string>
     <string name="auth_privacy">سياسة الخصوصية</string>
-    <string name="auth_legal_consent">بالمتابعة، فإنك توافق على %1$s و%2$s</string>
+
+    <!-- Password strength -->
+    <string name="password_strength_weak">ضعيفة</string>
+    <string name="password_strength_fair">مقبولة</string>
+    <string name="password_strength_good">جيدة</string>
+    <string name="password_strength_strong">قوية</string>
+    <string name="password_strength_format">%1$s · 8 أحرف على الأقل، رقم ورمز</string>
+
+    <!-- Welcome (Figma 02.1) -->
     <string name="auth_welcome_title">مرحبًا بك في دكان</string>
     <string name="auth_welcome_subtitle">أزياء، تقنية، جمال ومنزل — من متاجر قريبة منك، يصلك بسرعة.</string>
-    <string name="auth_perk_fast">30 دقيقة</string>
-    <string name="auth_perk_cash">الدفع عند الاستلام</string>
-    <string name="auth_perk_returns">إرجاع سهل</string>
     <string name="auth_welcome_google">المتابعة عبر Google</string>
     <string name="auth_welcome_facebook">المتابعة عبر Facebook</string>
     <string name="auth_welcome_email">المتابعة بالبريد الإلكتروني</string>
     <string name="auth_welcome_or">أو</string>
-    <string name="auth_options_title">أهلاً بعودتك</string>
-    <string name="auth_options_subtitle">سجّل الدخول للوصول إلى حسابك ومواصلة التسوق</string>
-    <string name="auth_options_or_continue_with">أو تابع باستخدام</string>
-    <string name="auth_options_google">تسجيل الدخول عبر Google</string>
-    <string name="auth_options_apple">المتابعة عبر Apple</string>
-    <string name="auth_options_email">المتابعة عبر البريد الإلكتروني</string>
-    <string name="auth_options_guest">المتابعة كضيف</string>
+    <string name="auth_perk_fast">30 دقيقة</string>
+    <string name="auth_perk_cash">الدفع عند الاستلام</string>
+    <string name="auth_perk_returns">إرجاع سهل</string>
+    <string name="auth_legal_consent">بالمتابعة، فإنك توافق على %1$s و%2$s</string>
 
-    <!-- Login -->
+    <!-- Log in (Figma 02.2) -->
     <string name="login_title">مرحبًا بعودتك</string>
     <string name="login_subtitle">سجّل الدخول لتتبع طلباتك ورؤية قسائمك.</string>
     <string name="login_remember_me">ابقَ متصلًا</string>
     <string name="login_forgot_password">نسيت كلمة المرور؟</string>
-    <string name="login_loading">جارٍ تسجيل الدخول…</string>
     <string name="login_no_account">جديد في دكّان؟</string>
-    <string name="login_sign_up">إنشاء حساب</string>
 
-    <!-- Forget password -->
-    <string name="forgetpassword_title">هل نسيت كلمة المرور؟</string>
-    <string name="forgetpassword_subtitle">لا تقلق! أدخل بريدك الإلكتروني وسنرسل لك رابط إعادة التعيين.</string>
-    <string name="forgetpassword_send_reset_link">إرسال رابط إعادة التعيين</string>
-    <string name="forgetpassword_back_to_login">العودة لتسجيل الدخول</string>
+    <!-- Sign up (Figma 02.3) -->
+    <string name="signup_step">%1$d/%2$d</string>
+    <string name="signup_title">أنشئ حسابك</string>
+    <string name="signup_subtitle">مجاني ولا يستغرق أكثر من دقيقة.</string>
+    <string name="signup_accept_terms">أوافق على %1$s و%2$s</string>
+    <string name="signup_marketing_opt_in">أرسل لي العروض عبر البريد الإلكتروني</string>
+    <string name="signup_create_account">إنشاء حساب</string>
 
     <!-- Forgot password (Figma 02.4) -->
     <string name="forgot_title">إعادة تعيين كلمة المرور</string>
@@ -89,33 +97,27 @@
     <string name="forgot_sent_title">تحقق من بريدك الوارد</string>
     <string name="forgot_sent_body">تم إرسال الرابط إلى %1$s</string>
     <string name="forgot_sent_expiry">تنتهي صلاحيته خلال ساعة واحدة.</string>
-    <string name="forgot_toast_sent">تم إرسال رابط إعادة التعيين</string>
-    <string name="action_open_email_app">فتح تطبيق البريد</string>
-    <string name="resend_prompt">لم يصلك؟</string>
-    <string name="resend_in">إعادة الإرسال خلال %1$s</string>
-    <string name="action_resend">إعادة الإرسال</string>
 
-    <!-- Sign up -->
-    <string name="signup_title">أنشئ حسابك</string>
-    <string name="signup_subtitle">مجاني ولا يستغرق أكثر من دقيقة.</string>
+    <!-- Old forgot / reset password screens: delete after those screens are migrated -->
+    <string name="forgetpassword_title">هل نسيت كلمة المرور؟</string>
+    <string name="forgetpassword_subtitle">لا تقلق! أدخل بريدك الإلكتروني وسنرسل لك رابط إعادة التعيين.</string>
+    <string name="forgetpassword_send_reset_link">إرسال رابط إعادة التعيين</string>
+    <string name="forgetpassword_back_to_login">العودة لتسجيل الدخول</string>
     <string name="signup_confirm_password_placeholder">تأكيد كلمة المرور</string>
-    <string name="signup_button">إنشاء حساب</string>
-    <string name="signup_loading">جارٍ إنشاء الحساب…</string>
-    <string name="signup_step">%1$d/%2$d</string>
-    <string name="label_full_name">الاسم الكامل</string>
-    <string name="placeholder_full_name">اسمك الكامل</string>
-    <string name="helper_email_ok">يبدو جيدًا</string>
-    <string name="signup_accept_terms">أوافق على %1$s و%2$s</string>
-    <string name="signup_marketing_opt_in">أرسل لي العروض عبر البريد الإلكتروني</string>
-    <string name="signup_create_account">إنشاء حساب</string>
-    <string name="error_full_name_empty">أدخل اسمك الكامل</string>
-    <string name="error_terms_not_accepted">يرجى قبول الشروط للمتابعة</string>
+
+    <!-- All set (Figma 02.5) -->
+    <string name="all_set_title">كل شيء جاهز يا %1$s!</string>
+    <string name="all_set_body">حسابك جاهز. إليك هدية ترحيب صغيرة لتبدأ.</string>
+    <string name="all_set_gift_title">3 توصيلات مجانية</string>
+    <string name="all_set_gift_subtitle" formatted="false">بالإضافة إلى خصم 15% مع WELCOME15</string>
+    <string name="all_set_unlocked">مفعّل</string>
+    <string name="action_add_address">أضف عنوان التوصيل</string>
+    <string name="action_start_shopping">ابدأ التسوق</string>
 
     <!-- Email verification (Figma 02.6 / 02.7) -->
     <string name="verify_title">تحقّق من بريدك الإلكتروني</string>
     <string name="verify_subtitle">أرسلنا رابط التحقق إلى بريدك الوارد.</string>
     <string name="verify_sent_to">أُرسل إلى</string>
-    <string name="action_change">تغيير</string>
     <string name="verify_step1_title">افتح الرسالة من دكّان</string>
     <string name="verify_step1_body">الموضوع: «تحقّق من حسابك في دكّان»</string>
     <string name="verify_step2_title">اضغط «تحقّق من بريدي»</string>
@@ -129,25 +131,20 @@
     <string name="verify_help_spam">تحقّق من البريد العشوائي أو العروض، أو ابحث عن «Dukkan».</string>
     <string name="verify_help_expiry">تنتهي صلاحية الروابط بعد 24 ساعة.</string>
     <string name="verify_resend_link">إعادة إرسال الرابط</string>
+    <string name="email_verification_no_email_app">لم نعثر على تطبيق بريد على هذا الجهاز.</string>
+    <string name="email_verification_resent_success">تم إرسال رسالة التحقق. تحقق من بريدك الوارد.</string>
 
-    <!-- All set (Figma 02.5) -->
-    <string name="all_set_title">كل شيء جاهز يا %1$s!</string>
-    <string name="all_set_body">حسابك جاهز. إليك هدية ترحيب صغيرة لتبدأ.</string>
-    <string name="all_set_gift_title">3 توصيلات مجانية</string>
-    <string name="all_set_gift_subtitle" formatted="false">بالإضافة إلى خصم 15% مع WELCOME15</string>
-    <string name="all_set_unlocked">مفعّل</string>
-    <string name="action_add_address">أضف عنوان التوصيل</string>
-    <string name="action_start_shopping">ابدأ التسوق</string>
-
-    <!-- Validation (ValidationError.toUiText) -->
+    <!-- Validation errors (ValidationError.toUiText) -->
     <string name="validation_email_empty">يرجى إدخال بريدك الإلكتروني</string>
     <string name="validation_email_invalid">أدخل بريداً إلكترونياً صالحاً</string>
     <string name="validation_password_empty">يرجى إدخال كلمة المرور</string>
     <string name="validation_password_too_short">يجب أن تتكوّن كلمة المرور من %1$d أحرف على الأقل</string>
     <string name="validation_confirm_password_empty">يرجى تأكيد كلمة المرور</string>
     <string name="validation_passwords_mismatch">كلمتا المرور غير متطابقتين</string>
+    <string name="error_full_name_empty">أدخل اسمك الكامل</string>
+    <string name="error_terms_not_accepted">يرجى قبول الشروط للمتابعة</string>
 
-    <!-- Generic failures (AppFailure.toUiText) -->
+    <!-- Failures (AppFailure.toUiText) -->
     <string name="error_no_connection">لا يوجد اتصال بالإنترنت. يرجى التحقق من الشبكة والمحاولة مرة أخرى.</string>
     <string name="error_service_unavailable">الخدمة غير متاحة مؤقتاً. يرجى المحاولة لاحقاً.</string>
     <string name="error_too_many_requests">محاولات كثيرة جداً. يرجى الانتظار قليلاً ثم المحاولة مرة أخرى.</string>
@@ -165,12 +162,5 @@
     <string name="error_already_exists">هذا العنصر موجود مسبقاً.</string>
     <string name="error_conflict">تم تعديل هذا في مكان آخر. يرجى التحديث والمحاولة مرة أخرى.</string>
     <string name="error_unknown">حدث خطأ ما. يرجى المحاولة مرة أخرى.</string>
-    <!-- values-ar/strings.xml -->
     <string name="error_storage_unavailable">تعذّر الحفظ على هذا الجهاز. تحقق من مساحة التخزين وحاول مرة أخرى.</string>
-    <string name="logo_wordmark">دكّان</string>
-    <string name="password_strength_weak">ضعيفة</string>
-    <string name="password_strength_fair">مقبولة</string>
-    <string name="password_strength_good">جيدة</string>
-    <string name="password_strength_strong">قوية</string>
-    <string name="password_strength_format">%1$s · 8 أحرف على الأقل، رقم ورمز</string>
 </resources>

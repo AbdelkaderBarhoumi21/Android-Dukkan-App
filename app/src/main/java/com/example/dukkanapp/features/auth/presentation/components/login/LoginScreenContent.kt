@@ -116,7 +116,7 @@ fun LoginScreenContent(
                     onIntent(LoginIntent.PasswordChanged(it))
                 },
                 label = stringResource(R.string.label_password),
-                placeholder = stringResource(R.string.auth_password_placeholder),
+                placeholder = stringResource(R.string.label_password),
                 helperText = state.passwordError?.asString(),
                 status = if (state.passwordError != null) AppFieldStatus.Error else AppFieldStatus.Default,
                 enabled = !state.isLoading,
@@ -187,7 +187,7 @@ fun LoginScreenContent(
 
             AppAuthFooterLink(
                 promptText = stringResource(R.string.login_no_account),
-                actionText = stringResource(R.string.login_sign_up),
+                actionText = stringResource(R.string.signup_create_account),
                 onActionClick = {
                     onIntent(LoginIntent.SignUpClicked)
                 }

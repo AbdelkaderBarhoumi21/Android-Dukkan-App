@@ -131,7 +131,7 @@ fun SignUpScreenContent(
                 value = state.password,
                 onValueChange = { onIntent(SignUpIntent.PasswordChanged(it)) },
                 label = stringResource(R.string.label_password),
-                placeholder = stringResource(R.string.auth_password_placeholder),
+                placeholder = stringResource(R.string.label_password),
                 helperText = state.passwordError?.asString(),
                 status = if (state.passwordError != null) AppFieldStatus.Error else AppFieldStatus.Default,
                 enabled = !state.isLoading,

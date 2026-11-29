@@ -30,4 +30,7 @@ sealed interface AppRoute {
 
     @Serializable
     data object ResetPasswordScreen : AppRoute
+
+    @Serializable
+    data class AllSetScreen(val firstName: String) : AppRoute
 }

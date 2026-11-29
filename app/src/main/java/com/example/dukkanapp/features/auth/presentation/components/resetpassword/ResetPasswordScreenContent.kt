@@ -58,7 +58,7 @@ fun ResetPasswordScreenContent(
             AppPasswordTextField(
                 value = state.password,
                 onValueChange = { onIntent(ResetPasswordIntent.PasswordChanged(it)) },
-                placeHolder = stringResource(R.string.auth_password_placeholder),
+                placeHolder = stringResource(R.string.label_password),
                 errorText = state.passwordError?.asString(),
                 isSuccess = state.isValidNewPassword,
                 leadingIcon = {

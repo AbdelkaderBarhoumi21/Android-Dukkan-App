@@ -6,6 +6,7 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import com.example.dukkanapp.features.auth.presentation.screens.AuthOptionsScreen
+import com.example.dukkanapp.features.auth.presentation.screens.EmailVerificationScreen
 import com.example.dukkanapp.features.auth.presentation.screens.ForgetPasswordScreen
 import com.example.dukkanapp.features.auth.presentation.screens.LoginScreen
 import com.example.dukkanapp.features.auth.presentation.screens.ResetPasswordScreen
@@ -97,7 +98,20 @@ fun AppNavHost(startDestination: AppRoute) {
             )
         }
         composable<AppRoute.EmailVerificationScreen> {
-            // TODO: EmailVerificationScreen
+            EmailVerificationScreen(
+                onNavigateToHome = { navController.navigateAsRoot(AppRoute.HomeScreen) },
+                onNavigateToAllSet = { firstName ->
+                    navController.navigateAsRoot(
+                        AppRoute.AllSetScreen(firstName)
+                    )
+                },
+                onNavigateToAuthOptions = {
+                    navController.navigateAsRoot(AppRoute.AuthOptionsScreen)
+                },
+                onNavigateToSignUp = {
+                    navController.navigateAsRoot(AppRoute.SignUpScreen)
+                }
+            )
         }
         composable<AppRoute.ForgetPasswordScreen> {
             ForgetPasswordScreen(
