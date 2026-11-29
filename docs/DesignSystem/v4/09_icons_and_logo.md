@@ -156,102 +156,259 @@ import com.example.dukkanapp.R
  */
 object AppIcons {
     // Navigation and app bar
-    @DrawableRes val House = R.drawable.ic_lucide_house
-    @DrawableRes val LayoutGrid = R.drawable.ic_lucide_layout_grid
-    @DrawableRes val ShoppingBag = R.drawable.ic_lucide_shopping_bag
-    @DrawableRes val Percent = R.drawable.ic_lucide_percent
-    @DrawableRes val UserRound = R.drawable.ic_lucide_user_round
-    @DrawableRes val UserPlus = R.drawable.ic_lucide_user_plus
-    @DrawableRes val ArrowLeft = R.drawable.ic_lucide_arrow_left
-    @DrawableRes val ArrowRight = R.drawable.ic_lucide_arrow_right
-    @DrawableRes val ChevronRight = R.drawable.ic_lucide_chevron_right
-    @DrawableRes val ChevronDown = R.drawable.ic_lucide_chevron_down
-    @DrawableRes val X = R.drawable.ic_lucide_x
+    @DrawableRes
+    val House = R.drawable.ic_lucide_house
+
+    @DrawableRes
+    val LayoutGrid = R.drawable.ic_lucide_layout_grid
+
+    @DrawableRes
+    val ShoppingBag = R.drawable.ic_lucide_shopping_bag
+
+    @DrawableRes
+    val Percent = R.drawable.ic_lucide_percent
+
+    @DrawableRes
+    val UserRound = R.drawable.ic_lucide_user_round
+
+    @DrawableRes
+    val UserPlus = R.drawable.ic_lucide_user_plus
+
+    @DrawableRes
+    val ArrowLeft = R.drawable.ic_lucide_arrow_left
+
+    @DrawableRes
+    val ArrowRight = R.drawable.ic_lucide_arrow_right
+
+    @DrawableRes
+    val ChevronRight = R.drawable.ic_lucide_chevron_right
+
+    @DrawableRes
+    val ChevronDown = R.drawable.ic_lucide_chevron_down
+
+    @DrawableRes
+    val X = R.drawable.ic_lucide_x
 
     // Search and filters
-    @DrawableRes val Search = R.drawable.ic_lucide_search
-    @DrawableRes val ScanLine = R.drawable.ic_lucide_scan_line
-    @DrawableRes val SlidersHorizontal = R.drawable.ic_lucide_sliders_horizontal
-    @DrawableRes val SearchX = R.drawable.ic_lucide_search_x
-    @DrawableRes val Mic = R.drawable.ic_lucide_mic
+    @DrawableRes
+    val Search = R.drawable.ic_lucide_search
+
+    @DrawableRes
+    val ScanLine = R.drawable.ic_lucide_scan_line
+
+    @DrawableRes
+    val SlidersHorizontal = R.drawable.ic_lucide_sliders_horizontal
+
+    @DrawableRes
+    val SearchX = R.drawable.ic_lucide_search_x
+
+    @DrawableRes
+    val Mic = R.drawable.ic_lucide_mic
 
     // Auth and account
-    @DrawableRes val Mail = R.drawable.ic_lucide_mail
-    @DrawableRes val Lock = R.drawable.ic_lucide_lock
-    @DrawableRes val Eye = R.drawable.ic_lucide_eye
-    @DrawableRes val EyeOff = R.drawable.ic_lucide_eye_off
-    @DrawableRes val Phone = R.drawable.ic_lucide_phone
-    @DrawableRes val Bell = R.drawable.ic_lucide_bell
-    @DrawableRes val Globe = R.drawable.ic_lucide_globe
-    @DrawableRes val Languages = R.drawable.ic_lucide_languages
-    @DrawableRes val Sun = R.drawable.ic_lucide_sun
-    @DrawableRes val Moon = R.drawable.ic_lucide_moon
-    @DrawableRes val Settings = R.drawable.ic_lucide_settings
-    @DrawableRes val LogOut = R.drawable.ic_lucide_log_out
-    @DrawableRes val CircleHelp = R.drawable.ic_lucide_circle_help
-    @DrawableRes val Camera = R.drawable.ic_lucide_camera
-    @DrawableRes val Pencil = R.drawable.ic_lucide_pencil
+    @DrawableRes
+    val Mail = R.drawable.ic_lucide_mail
+
+    /** Not on the Figma icon sheet: used by 02.6 / 02.7 (verify email header and "Open email app"). */
+    @DrawableRes
+    val MailCheck = R.drawable.ic_lucide_mail_check
+
+    @DrawableRes
+    val MailOpen = R.drawable.ic_lucide_mail_open
+
+    @DrawableRes
+    val Lock = R.drawable.ic_lucide_lock
+
+    @DrawableRes
+    val Eye = R.drawable.ic_lucide_eye
+
+    @DrawableRes
+    val EyeOff = R.drawable.ic_lucide_eye_off
+
+    @DrawableRes
+    val Phone = R.drawable.ic_lucide_phone
+
+    @DrawableRes
+    val Bell = R.drawable.ic_lucide_bell
+
+    @DrawableRes
+    val Globe = R.drawable.ic_lucide_globe
+
+    @DrawableRes
+    val Languages = R.drawable.ic_lucide_languages
+
+    @DrawableRes
+    val Sun = R.drawable.ic_lucide_sun
+
+    @DrawableRes
+    val Moon = R.drawable.ic_lucide_moon
+
+    @DrawableRes
+    val Settings = R.drawable.ic_lucide_settings
+
+    @DrawableRes
+    val LogOut = R.drawable.ic_lucide_log_out
+
+    @DrawableRes
+    val CircleHelp = R.drawable.ic_lucide_circle_help
+
+    @DrawableRes
+    val Camera = R.drawable.ic_lucide_camera
+
+    @DrawableRes
+    val Pencil = R.drawable.ic_lucide_pencil
 
     // Status
-    @DrawableRes val Info = R.drawable.ic_lucide_info
-    @DrawableRes val CircleAlert = R.drawable.ic_lucide_circle_alert
-    @DrawableRes val CircleCheck = R.drawable.ic_lucide_circle_check
-    @DrawableRes val Check = R.drawable.ic_lucide_check
-    @DrawableRes val RefreshCw = R.drawable.ic_lucide_refresh_cw
-    @DrawableRes val WifiOff = R.drawable.ic_lucide_wifi_off
+    @DrawableRes
+    val Info = R.drawable.ic_lucide_info
+
+    @DrawableRes
+    val CircleAlert = R.drawable.ic_lucide_circle_alert
+
+    @DrawableRes
+    val CircleCheck = R.drawable.ic_lucide_circle_check
+
+    @DrawableRes
+    val Check = R.drawable.ic_lucide_check
+
+    @DrawableRes
+    val RefreshCw = R.drawable.ic_lucide_refresh_cw
+
+    @DrawableRes
+    val WifiOff = R.drawable.ic_lucide_wifi_off
 
     // Commerce
-    @DrawableRes val Heart = R.drawable.ic_lucide_heart
-    @DrawableRes val Plus = R.drawable.ic_lucide_plus
-    @DrawableRes val Minus = R.drawable.ic_lucide_minus
-    @DrawableRes val Trash2 = R.drawable.ic_lucide_trash_2
-    @DrawableRes val Share2 = R.drawable.ic_lucide_share_2
-    @DrawableRes val Receipt = R.drawable.ic_lucide_receipt
-    @DrawableRes val CreditCard = R.drawable.ic_lucide_credit_card
-    @DrawableRes val Banknote = R.drawable.ic_lucide_banknote
-    @DrawableRes val Wallet = R.drawable.ic_lucide_wallet
-    @DrawableRes val TicketPercent = R.drawable.ic_lucide_ticket_percent
-    @DrawableRes val Tag = R.drawable.ic_lucide_tag
-    @DrawableRes val Gift = R.drawable.ic_lucide_gift
-    @DrawableRes val Sparkles = R.drawable.ic_lucide_sparkles
-    @DrawableRes val Zap = R.drawable.ic_lucide_zap
-    @DrawableRes val Star = R.drawable.ic_lucide_star
+    @DrawableRes
+    val Heart = R.drawable.ic_lucide_heart
+
+    @DrawableRes
+    val Plus = R.drawable.ic_lucide_plus
+
+    @DrawableRes
+    val Minus = R.drawable.ic_lucide_minus
+
+    @DrawableRes
+    val Trash2 = R.drawable.ic_lucide_trash_2
+
+    @DrawableRes
+    val Share2 = R.drawable.ic_lucide_share_2
+
+    @DrawableRes
+    val Receipt = R.drawable.ic_lucide_receipt
+
+    @DrawableRes
+    val CreditCard = R.drawable.ic_lucide_credit_card
+
+    @DrawableRes
+    val Banknote = R.drawable.ic_lucide_banknote
+
+    @DrawableRes
+    val Wallet = R.drawable.ic_lucide_wallet
+
+    @DrawableRes
+    val TicketPercent = R.drawable.ic_lucide_ticket_percent
+
+    @DrawableRes
+    val Tag = R.drawable.ic_lucide_tag
+
+    @DrawableRes
+    val Gift = R.drawable.ic_lucide_gift
+
+    @DrawableRes
+    val Sparkles = R.drawable.ic_lucide_sparkles
+
+    @DrawableRes
+    val Zap = R.drawable.ic_lucide_zap
+
+    @DrawableRes
+    val Star = R.drawable.ic_lucide_star
+
     // Ratings: tint with AppTheme.colors.gold. Lucide's site only ships the outline star, so if
     // Figma's export isn't handy: copy ic_lucide_star.xml to ic_lucide_star_filled.xml and add
     // android:fillColor="#FF000000" to the path (the tint colours it, like every other icon).
-    @DrawableRes val StarFilled = R.drawable.ic_lucide_star_filled
-    @DrawableRes val Award = R.drawable.ic_lucide_award
-    @DrawableRes val Flame = R.drawable.ic_lucide_flame
-    @DrawableRes val Store = R.drawable.ic_lucide_store
+    @DrawableRes
+    val StarFilled = R.drawable.ic_lucide_star_filled
+
+    @DrawableRes
+    val Award = R.drawable.ic_lucide_award
+
+    @DrawableRes
+    val Flame = R.drawable.ic_lucide_flame
+
+    @DrawableRes
+    val Store = R.drawable.ic_lucide_store
 
     // Delivery and location
-    @DrawableRes val MapPin = R.drawable.ic_lucide_map_pin
-    @DrawableRes val LocateFixed = R.drawable.ic_lucide_locate_fixed
-    @DrawableRes val Truck = R.drawable.ic_lucide_truck
-    @DrawableRes val Package = R.drawable.ic_lucide_package
-    @DrawableRes val PackageCheck = R.drawable.ic_lucide_package_check
-    @DrawableRes val Clock = R.drawable.ic_lucide_clock
-    @DrawableRes val Calendar = R.drawable.ic_lucide_calendar
-    @DrawableRes val Navigation = R.drawable.ic_lucide_navigation
-    @DrawableRes val Route = R.drawable.ic_lucide_route
-    @DrawableRes val Bike = R.drawable.ic_lucide_bike
-    @DrawableRes val MessageCircle = R.drawable.ic_lucide_message_circle
+    @DrawableRes
+    val MapPin = R.drawable.ic_lucide_map_pin
+
+    @DrawableRes
+    val LocateFixed = R.drawable.ic_lucide_locate_fixed
+
+    @DrawableRes
+    val Truck = R.drawable.ic_lucide_truck
+
+    @DrawableRes
+    val Package = R.drawable.ic_lucide_package
+
+    @DrawableRes
+    val PackageCheck = R.drawable.ic_lucide_package_check
+
+    @DrawableRes
+    val Clock = R.drawable.ic_lucide_clock
+
+    @DrawableRes
+    val Calendar = R.drawable.ic_lucide_calendar
+
+    @DrawableRes
+    val Navigation = R.drawable.ic_lucide_navigation
+
+    @DrawableRes
+    val Route = R.drawable.ic_lucide_route
+
+    @DrawableRes
+    val Bike = R.drawable.ic_lucide_bike
+
+    @DrawableRes
+    val MessageCircle = R.drawable.ic_lucide_message_circle
 
     // Categories
-    @DrawableRes val Shirt = R.drawable.ic_lucide_shirt
-    @DrawableRes val Headphones = R.drawable.ic_lucide_headphones
-    @DrawableRes val Watch = R.drawable.ic_lucide_watch
-    @DrawableRes val Smartphone = R.drawable.ic_lucide_smartphone
-    @DrawableRes val Laptop = R.drawable.ic_lucide_laptop
-    @DrawableRes val Sofa = R.drawable.ic_lucide_sofa
-    @DrawableRes val Footprints = R.drawable.ic_lucide_footprints
-    @DrawableRes val Backpack = R.drawable.ic_lucide_backpack
-    @DrawableRes val Glasses = R.drawable.ic_lucide_glasses
+    @DrawableRes
+    val Shirt = R.drawable.ic_lucide_shirt
+
+    @DrawableRes
+    val Headphones = R.drawable.ic_lucide_headphones
+
+    @DrawableRes
+    val Watch = R.drawable.ic_lucide_watch
+
+    @DrawableRes
+    val Smartphone = R.drawable.ic_lucide_smartphone
+
+    @DrawableRes
+    val Laptop = R.drawable.ic_lucide_laptop
+
+    @DrawableRes
+    val Sofa = R.drawable.ic_lucide_sofa
+
+    @DrawableRes
+    val Footprints = R.drawable.ic_lucide_footprints
+
+    @DrawableRes
+    val Backpack = R.drawable.ic_lucide_backpack
+
+    @DrawableRes
+    val Glasses = R.drawable.ic_lucide_glasses
 
     // Brand logos: never tint (use Color.Unspecified)
-    @DrawableRes val Google = R.drawable.ic_google
-    @DrawableRes val Facebook = R.drawable.ic_facebook
-    @DrawableRes val WhatsApp = R.drawable.ic_whatsapp
+    @DrawableRes
+    val Google = R.drawable.ic_google
+
+    @DrawableRes
+    val Facebook = R.drawable.ic_facebook
+
+    @DrawableRes
+    val WhatsApp = R.drawable.ic_whatsapp
 }
 ```
 
@@ -315,7 +472,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.em
 import com.example.dukkanapp.R
@@ -335,24 +494,39 @@ fun AppLogoMark(
     )
 }
 
-/** Mark + "dukkan" wordmark (or "دكّان" in Arabic, from strings.xml). */
+/**
+ * Mark + "dukkan" wordmark (Figma `Logo/Dukkan`, ExtraBold, −3.5 % tracking).
+ * [Small]: the 26 dp lockup at the top of the language screen. [Medium]: everywhere else.
+ */
+enum class AppLogoSize { Small, Medium }
+
 @Composable
-fun AppLogo(modifier: Modifier = Modifier) {
+fun AppLogo(
+    modifier: Modifier = Modifier,
+    size: AppLogoSize = AppLogoSize.Medium,
+) {
+    val markSize = if (size == AppLogoSize.Small) AppDimens.logoLockupMark else AppDimens.controlSm
+    val textStyle: TextStyle =
+        if (size == AppLogoSize.Small) MaterialTheme.typography.headlineMedium else MaterialTheme.typography.headlineLarge
+
     Row(
         modifier = modifier,
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(AppDimens.space8),
+        horizontalArrangement = Arrangement.spacedBy(if (size == AppLogoSize.Small) AppDimens.space4 else AppDimens.space8),
     ) {
-        AppLogoMark(size = AppDimens.controlSm)
+        AppLogoMark(size = markSize)
         Text(
             text = stringResource(R.string.logo_wordmark),
-            style = MaterialTheme.typography.headlineLarge.copy(
-                fontWeight = FontWeight.ExtraBold,
-                letterSpacing = (-0.035).em,
-            ),
+            style = textStyle.copy(fontWeight = FontWeight.ExtraBold, letterSpacing = (-0.035).em),
             color = AppTheme.colors.textPrimary,
         )
     }
+}
+
+@Preview(showBackground = true)
+@Composable
+private fun AppLogoPreview() {
+    AppTheme { AppLogo(size = AppLogoSize.Small) }
 }
 ```
 
@@ -480,7 +654,7 @@ XML resources can't read Compose tokens, so `colors.xml` is the **second and las
 
     <style name="Theme.DukkanApp.Splash" parent="Theme.SplashScreen">
         <item name="windowSplashScreenBackground">@color/dukkan_background</item>
-        <item name="windowSplashScreenAnimatedIcon">@drawable/ic_dukkan_mark</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/ic_splash_logo</item>
         <item name="postSplashScreenTheme">@style/Theme.DukkanApp</item>
     </style>
 </resources>
@@ -532,7 +706,7 @@ Your app colors live in Kotlin (`AppTheme.colors.background`). But the splash ap
 A theme is a set of settings for a screen. This one tells Android what to draw during the splash:
     <style name="Theme.DukkanApp.Splash" parent="Theme.SplashScreen">
         <item name="windowSplashScreenBackground">@color/dukkan_background</item>   <!-- background color -->
-        <item name="windowSplashScreenAnimatedIcon">@drawable/ic_dukkan_mark</item> <!-- the logo in the middle -->
+        <item name="windowSplashScreenAnimatedIcon">@drawable/ic_splash_logo</item> <!-- the logo in the middle -->
         <item name="postSplashScreenTheme">@style/Theme.DukkanApp</item>            <!-- theme to use after -->
     </style>
 
@@ -633,3 +807,44 @@ In your project
 - [ ] Legacy PNGs exist at 48 / 72 / 96 / 144 / 192 px; a 512 px store icon is exported.
 - [ ] Splash background is `#F7F9FB` in light and `#0B1220` in dark.
 - [ ] Iconsax is removed from Gradle once unused.
+
+
+---
+
+## Two more icons: mail-check and mail-open (the sheet now has 78)
+
+The email-verification screens (Figma 02.6 / 02.7) use two more Lucide icons; the `2.1 · Icons` sheet lists them as new (78 icons). Add them like the others (Vector Asset → Local SVG from lucide.dev, or type the XML):
+
+| Lucide | File | `AppIcons` |
+|---|---|---|
+| mail-check | `ic_lucide_mail_check.xml` | `MailCheck` (header tile) |
+| mail-open | `ic_lucide_mail_open.xml` | `MailOpen` ("Open email app") |
+
+```xml
+<!-- res/drawable/ic_lucide_mail_check.xml -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp" android:height="24dp" android:viewportWidth="24" android:viewportHeight="24">
+  <path android:pathData="M22,13V6a2,2 0,0 0,-2 -2H4a2,2 0,0 0,-2 2v12c0,1.1 0.9,2 2,2h8"
+      android:strokeColor="#000000" android:strokeWidth="2" android:strokeLineCap="round" android:strokeLineJoin="round" android:fillColor="#00000000"/>
+  <path android:pathData="m22,7 l-8.97,5.7a1.94,1.94 0,0 1,-2.06 0L2,7"
+      android:strokeColor="#000000" android:strokeWidth="2" android:strokeLineCap="round" android:strokeLineJoin="round" android:fillColor="#00000000"/>
+  <path android:pathData="m16,19 l2,2 l4,-4"
+      android:strokeColor="#000000" android:strokeWidth="2" android:strokeLineCap="round" android:strokeLineJoin="round" android:fillColor="#00000000"/>
+</vector>
+```
+
+```xml
+<!-- res/drawable/ic_lucide_mail_open.xml -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp" android:height="24dp" android:viewportWidth="24" android:viewportHeight="24">
+  <path android:pathData="M21.2,8.4c0.5,0.38 0.8,0.97 0.8,1.6v10a2,2 0,0 1,-2 2H4a2,2 0,0 1,-2 -2V10a2,2 0,0 1,0.8 -1.6l8,-6a2,2 0,0 1,2.4 0l8,6Z"
+      android:strokeColor="#000000" android:strokeWidth="2" android:strokeLineCap="round" android:strokeLineJoin="round" android:fillColor="#00000000"/>
+  <path android:pathData="m22,10 l-8.97,5.7a1.94,1.94 0,0 1,-2.06 0L2,10"
+      android:strokeColor="#000000" android:strokeWidth="2" android:strokeLineCap="round" android:strokeLineJoin="round" android:fillColor="#00000000"/>
+</vector>
+```
+
+**Delete** the old drawables nothing uses any more: `ic_flag_ar.xml`, `ic_flag_en.xml`, `ic_flag_fr.xml` (language rows show code badges now) and `img_onboarding_discover.xml`, `img_onboarding_checkout.xml`, `img_onboarding_shopping.xml` (onboarding draws rings and cards, doc 17).
+
+
+> **Splash icon (Figma 01.1c):** `windowSplashScreenAnimatedIcon` is `ic_splash_logo`, an 84 dp inset of `ic_dukkan_mark` (≈ 120 dp mark on the 288 dp canvas, no circle). Day and night themes: doc 17 §4.
