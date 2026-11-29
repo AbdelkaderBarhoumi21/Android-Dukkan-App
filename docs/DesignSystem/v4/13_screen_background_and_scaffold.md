@@ -107,11 +107,11 @@ The screen picks a name, AppScreenBackgroundBox stacks a plain color plus AppAur
 | ------------------------------------------------------------------- | ----------------------------------------------------------------------------- |
 | `core/common/components/scaffold/AppScreenBackground.kt`            | new                                                                           |
 | `core/common/components/scaffold/AppScaffold.kt`                    | new, replaces `core/common/components/scaffold/AppScaffold.kt`                |
-| `features/auth/presentation/components/common/AppAuthHeader.kt`     | moved and rewritten from `core/common/components/header/AppAuthHeader.kt`     |
-| `features/auth/presentation/components/common/AppAuthFooterLink.kt` | moved and rewritten from `core/common/components/footer/AppAuthFooterLink.kt` |
-| `features/auth/presentation/components/common/AppOrDivider.kt`      | new, replaces `core/common/components/dividers/AppDivider.kt` on auth screens |
+| `features/auth/presentation/components/common/AuthHeader.kt`        | doc 14 §2 (replaces `core/common/components/header/*`)                        |
+| `core/common/components/buttons/AppPromptLink.kt`                   | doc 17 §3.6 (replaces `core/common/components/footer/*`)                      |
+| `core/common/components/dividers/AppOrDivider.kt`                   | doc 14 §2                                                                     |
 
-> **Why move the header and footer into `features/auth`?** Only auth screens use them. `core/` is for things *every* feature may use. Keeping auth-only UI in the auth feature follows the dependency rule from the project structure guide: features depend on core, never the other way. `AppAccountRecoveryHeader` and `AppAccountRecoveryFooter` become the same `AppAuthHeader` with a tile icon (see below), so delete them after doc 14.
+> **Where does a component go?** If only one feature uses it (the auth header), it lives in that feature. If several do (the prompt link: onboarding + auth; the divider: auth + checkout), it lives in `core/common/components`. Features depend on core, never the other way.
 
 ---
 
@@ -197,7 +197,9 @@ fun AppScreenBackgroundBox(
     modifier: Modifier = Modifier,
     content: @Composable BoxScope.() -> Unit,
 ) {
-    Box(modifier = modifier.fillMaxSize().background(AppTheme.colors.background)) {
+    Box(modifier = modifier
+        .fillMaxSize()
+        .background(AppTheme.colors.background)) {
         if (background != AppScreenBackground.Plain) {
             AppAuroraHeader(background)
         }
@@ -212,12 +214,35 @@ private fun AppAuroraHeader(background: AppScreenBackground) {
     val isRtl = LocalLayoutDirection.current == LayoutDirection.Rtl
     val fadeHeight = AppDimens.auroraFade
 
-    Canvas(modifier = Modifier.fillMaxWidth().height(background.bandHeight)) {
+    Canvas(modifier = Modifier
+        .fillMaxWidth()
+        .height(background.bandHeight)) {
         drawRect(brush = gradients.screenTint)
 
-        drawBlob(aurora, aurora.blue, xFraction = 0.153f, y = AppDimens.auroraBlueY.toPx(), radius = AppDimens.auroraBlueRadius.toPx(), isRtl)
-        drawBlob(aurora, aurora.sky, xFraction = 0.916f, y = AppDimens.auroraSkyY.toPx(), radius = AppDimens.auroraSkyRadius.toPx(), isRtl)
-        drawBlob(aurora, aurora.sun, xFraction = 0.763f, y = background.sunCenterY.toPx(), radius = AppDimens.auroraSunRadius.toPx(), isRtl)
+        drawBlob(
+            aurora,
+            aurora.blue,
+            xFraction = 0.153f,
+            y = AppDimens.auroraBlueY.toPx(),
+            radius = AppDimens.auroraBlueRadius.toPx(),
+            isRtl
+        )
+        drawBlob(
+            aurora,
+            aurora.sky,
+            xFraction = 0.916f,
+            y = AppDimens.auroraSkyY.toPx(),
+            radius = AppDimens.auroraSkyRadius.toPx(),
+            isRtl
+        )
+        drawBlob(
+            aurora,
+            aurora.sun,
+            xFraction = 0.763f,
+            y = background.sunCenterY.toPx(),
+            radius = AppDimens.auroraSunRadius.toPx(),
+            isRtl
+        )
 
         // Melt the band into the plain background so there is no visible edge.
         val fadeTop = size.height - fadeHeight.toPx()
@@ -293,9 +318,10 @@ import com.example.dukkanapp.core.common.components.buttons.AppIconButtonVariant
 import com.example.dukkanapp.core.common.components.feedback.AppToastHost
 import com.example.dukkanapp.core.common.components.feedback.AppToastPlacement
 import com.example.dukkanapp.core.common.components.feedback.AppToastState
+import androidx.compose.ui.unit.Dp
 import com.example.dukkanapp.core.theme.AppDimens
-import com.example.dukkanapp.core.utils.constants.AppIcons
 import com.example.dukkanapp.core.theme.AppTheme
+import com.example.dukkanapp.core.utils.constants.AppIcons
 
 @Composable
 fun AppScaffold(
@@ -303,11 +329,13 @@ fun AppScaffold(
     background: AppScreenBackground = AppScreenBackground.Plain,
     title: String? = null,
     subtitle: String? = null,
-    onNavigateBack: (() -> Unit)? = null,
+    onNavigationBack: (() -> Unit)? = null,
     topBarActions: @Composable RowScope.() -> Unit = {},
     bottomBar: @Composable () -> Unit = {},
     toastState: AppToastState? = null,
     toastPlacement: AppToastPlacement = AppToastPlacement.Top,
+    /** Distance from the bottom edge for [AppToastPlacement.Bottom]. No bottom nav = `space12`. */
+    toastBottomOffset: Dp = AppDimens.space12,
     content: @Composable (PaddingValues) -> Unit,
 ) {
     AppScreenBackgroundBox(background = background, modifier = modifier) {
@@ -315,21 +343,22 @@ fun AppScaffold(
             containerColor = Color.Transparent,
             contentWindowInsets = WindowInsets.safeDrawing,
             topBar = {
-                val hasTopBar = onNavigateBack != null || title != null
+                val hasTopBar = onNavigationBack != null || title != null
                 if (hasTopBar) {
                     AppTopBar(
                         title = title,
                         subtitle = subtitle,
-                        onNavigateBack = onNavigateBack,
-                        actions = topBarActions,
+                        onNavigationBack = onNavigationBack,
+                        actions = topBarActions
                     )
                 }
             },
             bottomBar = bottomBar,
-            content = content,
+            content = content
         )
         // Drawn over the whole screen, not in Scaffold's snackbar slot, which only sits at the bottom.
-        toastState?.let { AppToastHost(state = it, placement = toastPlacement) }
+        toastState?.let { AppToastHost(state = it, placement = toastPlacement, bottomOffset = toastBottomOffset) }
+
     }
 }
 
@@ -337,28 +366,30 @@ fun AppScaffold(
 private fun AppTopBar(
     title: String?,
     subtitle: String?,
-    onNavigateBack: (() -> Unit)?,
+    onNavigationBack: (() -> Unit)?,
     actions: @Composable RowScope.() -> Unit,
 ) {
     Box(
         modifier = Modifier
             .fillMaxWidth()
             .statusBarsPadding()
-            .padding(horizontal = AppDimens.screenPadding)
-            .padding(top = AppDimens.space8)
-            .height(AppDimens.iconButton),
+            .padding(
+                horizontal = AppDimens.screenPadding
+            )
+            .padding(
+                top = AppDimens.space8
+            )
+            .height(AppDimens.iconButton)
     ) {
         Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(AppDimens.space12),
+            modifier = Modifier.fillMaxWidth()
         ) {
-            if (onNavigateBack != null) {
+            if (onNavigationBack != null) {
                 AppIconButton(
                     icon = painterResource(AppIcons.ArrowLeft),
                     contentDescription = stringResource(R.string.cd_back),
-                    onClick = onNavigateBack,
-                    variant = AppIconButtonVariant.White,
+                    onClick = onNavigationBack,
+                    variant = AppIconButtonVariant.White
                 )
             }
             // Actions get the rest of the row (sign-up progress uses weight(1f) inside).
@@ -366,19 +397,40 @@ private fun AppTopBar(
                 modifier = Modifier.weight(1f),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(AppDimens.space12, Alignment.End),
-                content = actions,
+                content = actions
             )
         }
         if (title != null) {
             Column(
-                modifier = Modifier.align(Alignment.Center).padding(horizontal = AppDimens.iconButton + AppDimens.space12),
-                horizontalAlignment = Alignment.CenterHorizontally,
+                modifier = Modifier
+                    .align(
+                        Alignment.Center,
+                    )
+                    .padding(
+                        horizontal = AppDimens.iconButton + AppDimens.space12
+                    ),
+                horizontalAlignment = Alignment.CenterHorizontally
             ) {
                 // Figma `App bar/Default`: M3/titleLarge 17 ExtraBold + Dukkan/supporting 11.5.
-                Text(title, style = MaterialTheme.typography.titleLarge, color = AppTheme.colors.textPrimary, textAlign = TextAlign.Center, maxLines = 1)
-                subtitle?.let { Text(it, style = AppTheme.textStyles.supporting, color = AppTheme.colors.textSecondary, maxLines = 1) }
+                Text(
+                    title,
+                    style = MaterialTheme.typography.titleLarge,
+                    color = AppTheme.colors.textPrimary,
+                    textAlign = TextAlign.Center,
+                    maxLines = 1
+                )
+                subtitle?.let {
+                    Text(
+                        it,
+                        style = AppTheme.textStyles.supporting,
+                        color = AppTheme.colors.textSecondary,
+                        maxLines = 1
+                    )
+                }
+
             }
         }
+
     }
 }
 ```
@@ -399,327 +451,15 @@ AppScaffold(background = AppScreenBackground.AuroraShort, onNavigateBack = ...) 
 
 **Keyboard:** with `safeDrawing` the content padding grows when the keyboard opens. Combined with `verticalScroll`, the focused field stays visible. Remove any `android:windowSoftInputMode="adjustResize"` workaround you added in the manifest. Edge-to-edge plus insets already handle it.
 
-### `AppAuthHeader.kt`
+### Auth header, prompt link and "or" divider: moved
 
-Figma uses three header looks:
+These three used to live here. They changed with the Figma auth screens and now live where they are used:
 
-| Screen                                            | Logo                                                                                                                             | Title                                | Align  |
-| ------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------ | ------ |
-| 02.1 Welcome                                      | Dukkan **mark**, 56 dp, brand gradient (no tile)                                                                                 | "Welcome to Dukkan", `headlineLarge` | center |
-| 02.2 Log in                                       | Dukkan **mark**, 48 dp                                                                                                           | "Welcome back", `headlineLarge`      | center |
-| 02.3 Sign up, 02.4 Forgot, 02.6/02.7 Verify email | 48 dp **tile** (`radiusMd` 14, Figma "icon tile → md"; `gradients.brand`) with a white Lucide icon (`user-plus`, `lock`, `mail`) | `headlineLarge`                      | start  |
-
-The subtitle is always `bodySmall` (13/18 Medium) in `textSecondary`. The gap is `space8` between title and subtitle, and `space24` between the logo and the title. Every auth title in Figma is now **24 ExtraBold** = `headlineLarge` (Cairo Bold 24/36 in Arabic, Figma 13.4).
-# `AppAuthHeader` explained simply
-
-## What is it?
-
-A reusable **top section for auth screens** (Welcome, Log in, Sign up...). It always has 3 parts, stacked vertically:
-
-```
-[ Logo ]
-   ↓ 24 dp gap
-[ Title ]
-   ↓ 8 dp gap
-[ Subtitle ]
-```
-
-The only thing that changes between screens is **which logo** and **how it's aligned**.
-
-## The 2 logo types: `AuthHeaderLogo`
-
-```kotlin
-sealed interface AuthHeaderLogo {
-    data class Mark(val size: Dp) : AuthHeaderLogo   // the Dukkan awning, no background
-    data class Tile(val icon: Int) : AuthHeaderLogo  // blue square with a white icon
-}
-```
-
-A `sealed interface` means "the logo can be **only one of these two**". The screen picks one.
-
-## How it looks
-
-### Variant 1: `Mark` (Welcome, Log in), centered
-
-```
-        ┌─────────┐
-        │  🏪     │   <- Dukkan mark (56 dp Welcome, 48 dp Log in)
-        └─────────┘
-
-      Welcome back          <- title, centered
-  Log in to continue        <- subtitle, centered
-```
-
-### Variant 2: `Tile` (Sign up, Forgot password, Verify email), start-aligned
-
-```
-  ┌────────┐
-  │   👤   │      <- 48 dp blue gradient tile + white icon
-  └────────┘
-
-  Create account            <- title, left-aligned (right in Arabic)
-  Join Dukkan in a minute   <- subtitle, same alignment
-```
-
-The icon changes per screen: `user-plus` for sign up, `lock` for forgot password, `mail` for verify email.
-
-## The flow inside the code
-
-**Step 1: Decide alignment**
-
-```kotlin
-centered: Boolean = logo is AuthHeaderLogo.Mark
-```
-
-The default is smart. If the logo is a `Mark`, center everything. If it's a `Tile`, align to the start. You can still override it.
-
-```kotlin
-val align = if (centered) Alignment.CenterHorizontally else Alignment.Start
-val textAlign = if (centered) TextAlign.Center else TextAlign.Start
-```
-
-- `align` positions the **children** (logo, texts) inside the Column.
-- `textAlign` positions the **text lines** inside each Text.
-
-**Step 2: Draw the logo (`when`)**
-
-```kotlin
-when (logo) {
-    is AuthHeaderLogo.Mark -> AppLogoMark(Modifier.size(logo.size))
-    is AuthHeaderLogo.Tile -> Box(...) { Icon(...) }
-}
-```
-
-- `Mark`: reuse the existing `AppLogoMark`, so there's one source for the brand logo.
-- `Tile`: build a `Box` with a gradient background and rounded corners, and put a white icon in the center.
-
-```kotlin
-Box(
-    modifier = Modifier
-        .size(AppDimens.logoMark)                                   // 48 dp square
-        .background(AppTheme.gradients.brand, RoundedCornerShape(AppDimens.radiusMd)),  // gradient + rounded
-    contentAlignment = Alignment.Center,                            // icon in the middle
-)
-```
-
-**Step 3: Gap, then title**
-
-```kotlin
-Spacer(Modifier.height(AppDimens.space24))
-Text(title, style = headlineLarge, modifier = Modifier.semantics { heading() })
-```
-
-`heading()` tells TalkBack "this is a heading", so it reads "Welcome back, heading".
-
-**Step 4: Gap, then subtitle**
-
-```kotlin
-Spacer(Modifier.height(AppDimens.space8))
-Text(subtitle, style = bodySmall, color = textSecondary)
-```
-
-Smaller and grayer than the title, so the title stands out.
-
-## How a screen uses it
-
-```kotlin
-// Log in
-AppAuthHeader(
-    title = "Welcome back",
-    subtitle = "Log in to continue",
-    logo = AuthHeaderLogo.Mark(AppDimens.logoMark),
-)
-
-// Sign up
-AppAuthHeader(
-    title = "Create account",
-    subtitle = "Join Dukkan in a minute",
-    logo = AuthHeaderLogo.Tile(AppIcons.UserPlus),
-)
-```
-
-## Summary table
-
-|Screen|Logo|Alignment|
+| Was here | Now | Doc |
 |---|---|---|
-|Welcome|`Mark(56dp)`|center|
-|Log in|`Mark(48dp)`|center|
-|Sign up / Forgot / Verify email|`Tile(icon)`|start|
-
-> One component, two logo choices, and the alignment follows the logo type automatically.
-
-## Small thing to watch
-
-The doc's code calls `AppLogoMark(modifier = Modifier.size(logo.size))`, but later the doc says the real signature is `AppLogoMark(modifier, size)` and to pass `size = logo.size`. Check your actual `AppLogoMark` in doc 09 and use whichever matches.
-
-```kotlin
-package com.example.dukkanapp.features.auth.presentation.components.common
-
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
-import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.unit.Dp
-import com.example.dukkanapp.core.common.components.AppLogoMark
-import com.example.dukkanapp.core.theme.AppDimens
-import com.example.dukkanapp.core.theme.AppTheme
-
-sealed interface AuthHeaderLogo {
-    /** The Dukkan awning mark, no background. */
-    data class Mark(val size: Dp) : AuthHeaderLogo
-
-    /** 48 dp gradient tile holding a white Lucide icon. */
-    data class Tile(val icon: Int) : AuthHeaderLogo
-}
-
-@Composable
-fun AppAuthHeader(
-    title: String,
-    subtitle: String,
-    logo: AuthHeaderLogo,
-    modifier: Modifier = Modifier,
-    centered: Boolean = logo is AuthHeaderLogo.Mark,
-) {
-    val colors = AppTheme.colors
-    val align = if (centered) Alignment.CenterHorizontally else Alignment.Start
-    val textAlign = if (centered) TextAlign.Center else TextAlign.Start
-
-    Column(modifier = modifier.fillMaxWidth(), horizontalAlignment = align) {
-        when (logo) {
-            // Reuses the logo from doc 09: one source for the brand mark.
-            is AuthHeaderLogo.Mark -> AppLogoMark(modifier = Modifier.size(logo.size))
-
-            is AuthHeaderLogo.Tile -> Box(
-                modifier = Modifier
-                    .size(AppDimens.logoMark)
-                    .background(AppTheme.gradients.brand, RoundedCornerShape(AppDimens.radiusMd)),
-                contentAlignment = Alignment.Center,
-            ) {
-                Icon(painterResource(logo.icon), null, tint = colors.onBrand, modifier = Modifier.size(AppDimens.iconLg))
-            }
-        }
-        Spacer(Modifier.height(AppDimens.space24))
-        Text(
-            text = title,
-            style = MaterialTheme.typography.headlineLarge,
-            color = colors.textPrimary,
-            textAlign = textAlign,
-            modifier = Modifier.semantics { heading() },
-        )
-        Spacer(Modifier.height(AppDimens.space8))
-        Text(
-            text = subtitle,
-            style = MaterialTheme.typography.bodySmall,
-            color = colors.textSecondary,
-            textAlign = textAlign,
-        )
-    }
-}
-```
-
-**Logo:** `AppLogoMark(modifier, size)` comes from `core/common/components/AppLogoMark.kt` (doc 09). Don't create a second logo drawable here. Pass the size with `size = logo.size`. For the Log in screen use `AuthHeaderLogo.Mark(AppDimens.logoMark)` (48 dp).
-
-### `AppAuthFooterLink.kt`
-
-Figma: "Already have an account? **Log in**". The prompt is `bodySmall` in `textSecondary`, and the action is `bodySmall` Bold in `brand`. It sits at the bottom of the screen, 16 dp above the navigation bar.
-
-```kotlin
-package com.example.dukkanapp.features.auth.presentation.components.common
-
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
-import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
-import com.example.dukkanapp.core.common.components.buttons.AppButton
-import com.example.dukkanapp.core.theme.AppButtonSize
-import com.example.dukkanapp.core.theme.AppButtonVariant
-import com.example.dukkanapp.core.theme.AppTheme
-
-@Composable
-fun AppAuthFooterLink(
-    promptText: String,
-    actionText: String,
-    onActionClick: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    Row(
-        modifier = modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.Center,
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Text(
-            text = promptText,
-            style = MaterialTheme.typography.bodySmall,
-            color = AppTheme.colors.textSecondary,
-        )
-        // Ghost button = brand text, ripple, Role.Button and a real touch area.
-        AppButton(
-            text = actionText,
-            onClick = onActionClick,
-            variant = AppButtonVariant.Ghost,
-            size = AppButtonSize.Small,
-        )
-    }
-}
-```
-
-> The old footer used `clickable(indication = null)`: no ripple, a tiny touch area and no `Role.Button`. A Ghost `AppButton` fixes all three. The Ghost label is 12.5 sp Bold, which matches the Figma 13 sp closely enough.
-
-### `AppOrDivider.kt`
-
-Figma shows "or" (Welcome) and "or continue with" (Log in) in 12 sp SemiBold `textTertiary`, centered, with no lines. We offer optional hairlines for longer forms.
-
-```kotlin
-package com.example.dukkanapp.features.auth.presentation.components.common
-
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
-import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.font.FontWeight
-import com.example.dukkanapp.core.theme.AppDimens
-import com.example.dukkanapp.core.theme.AppTheme
-
-@Composable
-fun AppOrDivider(text: String, modifier: Modifier = Modifier, showLines: Boolean = false) {
-    Row(
-        modifier = modifier.fillMaxWidth(),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(AppDimens.space12, Alignment.CenterHorizontally),
-    ) {
-        if (showLines) HorizontalDivider(Modifier.weight(1f), thickness = AppDimens.strokeThin, color = AppTheme.colors.border)
-        Text(
-            text = text,
-            style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
-            color = AppTheme.colors.textTertiary,
-        )
-        if (showLines) HorizontalDivider(Modifier.weight(1f), thickness = AppDimens.strokeThin, color = AppTheme.colors.border)
-    }
-}
-```
+| `AppAuthHeader` | `AuthHeader` in `features/auth/presentation/components/common` (mark 48 / 32 or gradient tile; gaps `space24` / `space16`, `space4`) | 14 §2 |
+| `AppAuthFooterLink` | `AppPromptLink` in `core/common/components/buttons` (one 48 dp button, optional icon, disabled state for "Resend in 0:42") | 17 §3.6 |
+| `AppOrDivider` (auth) | `AppOrDivider` in `core/common/components/dividers` (hairlines on both sides, `helper` `textTertiary`) | 14 §2 |
 
 ---
 
@@ -765,9 +505,9 @@ There are three sizes, and screens pick one by name:
 | Name            | Band height | Used on                                   |
 | --------------- | ----------- | ----------------------------------------- |
 | `AuroraTall`    | 520 dp      | Welcome, All set, Onboarding, Home header |
-| `AuroraShort`   | 300 dp      | Log in, Forgot password                   |
-| `AuroraCompact` | 260 dp      | Verify your email                         |
-| `Plain`         | none        | Sign up, Cart, Checkout, Account          |
+| `AuroraShort`   | 300 dp      | Log in, Verify your email                 |
+| `AuroraCompact` | 260 dp      | (free for short headers)                  |
+| `Plain`         | none        | Sign up, Forgot password, Cart, Checkout, Account |
 
 The colors are not written in this file. They come from the theme tokens (`AppTheme.gradients`). Dark mode is handled there too, so the code never checks `isSystemInDarkTheme()`.
 
@@ -856,118 +596,9 @@ kotlin
 
 * * *
 
-### 2. `AppAuthHeader.kt`
+### 2–4. Auth header, prompt link, divider
 
-It’s the block at the top of auth screens: **logo, then title, then subtitle**.
-
-#### The sealed interface
-
-kotlin
-    sealed interface AuthHeaderLogo {
-        data class Mark(val size: Dp) : AuthHeaderLogo   // the brand logo, no background
-        data class Tile(val icon: Int) : AuthHeaderLogo  // 48 dp gradient square with a white icon
-    }
-
-A `sealed interface` lists every allowed logo type. Inside, `when (logo)` must cover both cases, and the compiler checks it.
-
-#### The three looks in Figma
-
-| Screen                                 | `logo`                                          | Alignment                        |
-| -------------------------------------- | ----------------------------------------------- | -------------------------------- |
-| Welcome (56 dp), Log in (48 dp)        | `Mark(size)`                                    | centered                         |
-| Sign up, Forgot password, Verify email | `Tile(icon)` with `user-plus`, `lock` or `mail` | start (left, or right in Arabic) |
-
-#### The key line
-
-kotlin
-    centered: Boolean = logo is AuthHeaderLogo.Mark
-
-The default alignment follows the logo type: a Mark means centered, a Tile means start-aligned. You can still override it.
-
-#### The layout
-
-kotlin
-    Column(horizontalAlignment = align) {
-        // logo: Mark or Tile
-        Spacer(24 dp)
-        Text(title, headlineLarge, semantics { heading() })
-        Spacer(8 dp)
-        Text(subtitle, bodySmall, textSecondary)
-    }
-
-`semantics { heading() }` tells TalkBack that the title is a heading, so it reads “Welcome back, heading”.
-
-Usage:
-
-kotlin
-    AppAuthHeader(
-        title = "Welcome back",
-        subtitle = "Log in to continue",
-        logo = AuthHeaderLogo.Mark(AppDimens.logoMark),
-    )
-
-    AppAuthHeader(
-        title = "Create account",
-        subtitle = "It takes a minute",
-        logo = AuthHeaderLogo.Tile(AppIcons.UserPlus),
-    )
-
-* * *
-
-### 3. `AppAuthFooterLink.kt`
-
-It’s the bottom line **“Already have an account? Log in”**.
-
-kotlin
-    Row(horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
-        Text(promptText, bodySmall, textSecondary)        // "Already have an account?"
-        AppButton(text = actionText, onClick = onActionClick,
-                  variant = AppButtonVariant.Ghost, size = AppButtonSize.Small)   // "Log in"
-    }
-
-The two parts are separate parameters (`promptText`, `actionText`), so each language translates them independently. The action is a **Ghost `AppButton`** (text only, brand color) instead of a clickable `Text`.
-
-|                    | Old footer                             | New footer         |
-| ------------------ | -------------------------------------- | ------------------ |
-| Implementation     | `clickable(indication = null)` on text | Ghost `AppButton`  |
-| Ripple feedback    | No                                     | Yes                |
-| Touch area         | Tiny (just the text)                   | Proper button size |
-| Accessibility role | None                                   | `Role.Button`      |
-
-Usage:
-
-kotlin
-    AppAuthFooterLink(
-        promptText = "Already have an account?",
-        actionText = "Log in",
-        onActionClick = onLoginClick,
-    )
-
-* * *
-
-### 4. `AppOrDivider.kt`
-
-It’s the **“or”** or **“or continue with”** separator between the main button and social login buttons.
-
-kotlin
-    Row(horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterHorizontally)) {
-        if (showLines) HorizontalDivider(Modifier.weight(1f), ...)
-        Text(text, labelMedium SemiBold, textTertiary)
-        if (showLines) HorizontalDivider(Modifier.weight(1f), ...)
-    }
-
-| `showLines`                    | Result                                                                                        |
-| ------------------------------ | --------------------------------------------------------------------------------------------- |
-| `false` (default, as in Figma) | `or` (centered text only)                                                                     |
-| `true`                         | `──────── or ────────` (a line on each side, each taking `weight(1f)` of the remaining space) |
-
-The `weight(1f)` works because the code is inside a `Row`, so it uses `RowScope`.
-
-It replaces the generic `AppDivider` on auth screens because it’s specialized (text plus optional lines) and only auth uses it.
-
-kotlin
-    AppOrDivider(text = "or continue with")
-    AppOrDivider(text = "or", showLines = true)
+Moved: see the table above (docs 14 §2 and 17 §3.6).
 
 * * *
 
@@ -981,11 +612,11 @@ kotlin
         Column(Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState())
             .padding(horizontal = AppDimens.screenPadding)) {
 
-            AppAuthHeader(title = "Welcome back", subtitle = "...", logo = AuthHeaderLogo.Mark(AppDimens.logoMark))
+            AuthHeader(title = "Welcome back", subtitle = "...", logo = AuthHeaderLogo.Mark(AppDimens.logoMarkSm))
             // ... fields + main button ...
             AppOrDivider(text = "or continue with")
             // ... social buttons ...
-            AppAuthFooterLink(promptText = "New here?", actionText = "Sign up", onActionClick = onSignUp)
+            AppPromptLink(prompt = "New to Dukkan?", action = "Create account", onClick = onSignUp)
         }
     }
 
@@ -994,16 +625,17 @@ kotlin
 | File                                                 | Folder                            | Reason                       |
 | ---------------------------------------------------- | --------------------------------- | ---------------------------- |
 | `AppScreenBackground`, `AppScaffold`                 | `core/common/components/scaffold` | Every feature uses them      |
-| `AppAuthHeader`, `AppAuthFooterLink`, `AppOrDivider` | `features/auth/.../common`        |  |
+| `AuthHeader` | `features/auth/.../common` | only auth uses it |
+| `AppPromptLink`, `AppOrDivider` | `core/common/components/buttons`, `…/dividers` | auth, onboarding, checkout |
 
 ## Check
 
 - [ ] Log in (light): soft blue glow top-left, sky glow top-right, a hint of yellow at about 1/3 height, and no hard edge where the glow ends.
 - [ ] Log in (dark): deep navy tint (`#172554` → `#0B1220`), three soft blue/navy glows with a faint warm one, cards with a thin `#24314F` outline, like Figma 13.2.
 - [ ] No white blob in any header (the white glow is only the card highlight inside gradient cards).
-- [ ] Verify email uses `AuroraCompact` (260 dp band).
+- [ ] Verify email and Log in use `AuroraShort` (300 dp band); Sign up and Forgot password are plain.
 - [ ] Arabic: the blue glow moves to the top-right, behind the (mirrored) back button.
 - [ ] The status bar icons are drawn over the aurora (edge-to-edge), and the back button doesn't overlap them.
 - [ ] Open the keyboard on the password field: the screen scrolls so the field and the Log in button can be reached.
 - [ ] TalkBack on the title says "Welcome back, heading".
-- [ ] `grep -rn "core.common.components.header" app/src/main/java` returns nothing after doc 14.
+- [ ] `grep -rnE "components.header|components.footer|AppAuthHeader|AppAuthFooterLink" app/src/main/java` returns nothing.
