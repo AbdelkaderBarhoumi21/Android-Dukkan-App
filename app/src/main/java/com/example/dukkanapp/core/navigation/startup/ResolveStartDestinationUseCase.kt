@@ -17,12 +17,11 @@ class ResolveStartDestinationUseCase @Inject constructor(
         // Run reads concurrently for maximum performance during app startup
         val hasLanguageDeferred = async { languageRepository.hasSelectedLanguage() }
         val hasOnboardingDeferred = async { onboardingRepository.hasSeenOnboarding() }
-        val isLoggedInDeferred = async { authRepository.isLoggedIn() }
 
         when {
             !hasLanguageDeferred.await() -> AppRoute.LanguageSelectionScreen
             !hasOnboardingDeferred.await() -> AppRoute.OnboardingScreen
-            !isLoggedInDeferred.await() -> AppRoute.AuthOptionsScreen
+            authRepository.currentUser == null -> AppRoute.AuthOptionsScreen
             else -> AppRoute.HomeScreen
         }
     }

@@ -5,8 +5,8 @@ import com.example.dukkanapp.core.error.EmptyResult
 import com.example.dukkanapp.features.auth.domain.model.AuthUser
 
 interface AuthRepository {
-    /** Cached on disk by firebase: no network call, safe to read at app start*/
-    val currentUser: AuthUser
+    /** Cached on disk by Firebase: no network call, safe to read at app start. null = signed out. */
+    val currentUser: AuthUser?
 
     suspend fun signUpWithEmail(email: String, password: String): AppResult<AuthUser>
     suspend fun signInWithEmail(email: String, password: String): AppResult<AuthUser>
