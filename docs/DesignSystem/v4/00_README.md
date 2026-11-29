@@ -64,9 +64,10 @@ Both point to the same color. Prefer `AppTheme.colors` in our own components bec
 | 11 | `11_text_fields.md` | Pill text fields, password, strength, search, OTP |
 | 12 | `12_selection_and_display.md` | Selection controls, chips (4 variants), badges, prices, **qty stepper with delete at 1**, status steps, toasts, list rows, empty states, skeleton shimmer |
 | 13 | `13_screen_background_and_scaffold.md` | `AppScreenBackground` (aurora), scaffold, top bar, auth header |
-| 14 | `14_auth_screens_refactor.md` | Auth screens refactor (Welcome / Log in / Sign up / **Verify email** / Forgot / All set) |
+| 14 | `14_auth_screens_refactor.md` | Auth screens, full code: Welcome, Log in, Sign up, Forgot password, Verify email (02.6 / 02.7), All set; toasts instead of banners |
 | 15 | `15_checklist_and_known_gaps.md` | nothing (checklist, QA, gaps) |
 | 16 | `16_molecules.md` | Product card, category tile/card, brand logo, promo banner, coupon, option rows, live order card, cart/checkout bar, large app bar, home header, bottom nav, sheet header |
+| 17 | `17_launch_language_onboarding.md` | Splash (system), Language (01.2), Onboarding (01.3–01.5), shared `AppHeroRings`, `AppFloatingCard`, `AppPromptLink` |
 
 Docs 10–14 and 16 use exactly the names defined in docs 02–09.
 
@@ -116,14 +117,14 @@ app/src/main/java/com/example/dukkanapp/
         ├── textfield/                   11  AppTextField, AppPasswordTextField, AppSearchBar, AppOtpField…
         ├── selection/                   12  checkbox, radio, switch, chip · 16 AppOptionRow
         ├── display/                     12  badge, price, stepper, avatar, rating, pager, status steps…
-        ├── feedback/                    12  toast, AppEmptyState, AppSkeleton
-        ├── banner/                      12  AppMessageBanner
+        ├── feedback/                    12  toast, AppToastMessage, AppNoticeCard, AppEmptyState, AppSkeleton
+        ├── dividers/                    14  AppOrDivider
         ├── list/                        12  AppListGroup, AppListRow
         ├── card/                        16  product, category, brand, promo, coupon, live order
         ├── bar/                         16  AppCartBar, AppBottomNav
         ├── sheet/                       16  AppSheetHandle, AppSheetHeader
         └── scaffold/                    13  AppScreenBackground, AppScaffold · 16 AppLargeTopBar, AppHomeHeaderRow
-features/auth/presentation/components/common/   13  AppAuthHeader, AppAuthFooterLink, AppOrDivider
+features/auth/presentation/components/common/   14  AuthHeader, AuthFormColumn, legalText, ResendPrompt
 features/settings/                       08  theme mode (ThemeMode, ThemeRepository, use cases, DataStore)
 app/src/main/res/
     ├── font/plus_jakarta_sans_{regular,medium,semibold,bold,extrabold}.ttf
@@ -169,7 +170,7 @@ Tip: move files with Android Studio **Refactor → Move** (F6). It rewrites impo
 | Field fill | `surfaceVariant = Slate100` | `field = #F1F5F9` (same value, real name) | `surface/field` |
 | Secondary | Orange700 commerce accent | `deal = #F97316` + deal gradient | Figma `accent/deal` |
 | Tertiary | Teal | `gold = #F59E0B` (ratings, points) | No teal in Figma |
-| Extended colors | `success/warning/info/sale/favorite` | `AppColors` with 32 fields named after Figma (incl. `sheet`, `borderControl`) | One semantic layer, not two |
+| Extended colors | `success/warning/info/sale/favorite` | `AppColors` with 35 fields named after Figma (incl. `sheet`, `borderControl`, `confetti*`) | One semantic layer, not two |
 | Gradients | none | 8 brushes (brand, button, screenTint, bottomFade, deal, gold, navy, imageScrim) + 3 aurora blobs + a card highlight | Primary buttons and headers are gradients |
 | Shadows | Material elevation | 5 colored shadows (card, float, button, deal, screen); dark cards add a 1 dp outline | Figma uses soft, tinted shadows |
 | Font | Konnect, 18 files | Plus Jakarta Sans (5 weights) + Cairo for Arabic (4 weights) | Figma type scale (Latin + Arabic) |

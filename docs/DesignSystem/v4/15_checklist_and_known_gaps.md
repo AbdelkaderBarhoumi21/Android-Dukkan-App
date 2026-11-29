@@ -19,7 +19,8 @@
 | 12 Selection / chips / badges | checkbox (radius 6, border 1.6), radio (dot 9), switch, chips (Outline / Dark / Brand), badges (+ Code / Live / Applied), rating + ETA, qty stepper (**trash at 1**), status steps (done = ring + check), list rows in a card, empty states and shimmer skeletons match |
 | 13 Aurora / scaffold | `AppScreenBackground` (Compact / Short / Tall) matches 02.1, 02.2 and 02.6, light and dark |
 | 16 Molecules | product card, category tile/card, brand logo, promo banner (Deal + Navy), coupon (available + applied), option rows (payment + language), live order card, cart/checkout bar, large app bar, home header, bottom nav, sheet header match `4.3 · Molecules` |
-| 14 Auth refactor | Welcome, Log in, Sign up, Verify email (02.6 / 02.7) match Figma; Log in matches 13.2 (dark) and 13.4 (Arabic) |
+| 17 Launch screens | language: hero card + chips + option rows + tip, phone language marked; onboarding: rings + floating cards + bottom card, pager follows swipes, Skip / Get started → Welcome, Log in → Log in |
+| 14 Auth screens | Welcome, Log in, Sign up, Verify email (02.6 / 02.7) match Figma; Log in matches 13.2 (dark) and 13.4 (Arabic) |
 
 ## 2. Build commands
 
@@ -56,6 +57,9 @@ grep -rnE "radiusField|radiusXl|radius2Xl" app/src/main/java | grep -v "AppDimen
 
 # Disabled inputs/buttons drawn with alpha instead of tokens (selection controls may still use alpha)
 grep -rn "alpha(if (enabled)" app/src/main/java/com/example/dukkanapp/core/common/components/textfield app/src/main/java/com/example/dukkanapp/core/common/components/buttons
+
+# Old components and screens (docs 14, 17)
+grep -rnE "AppMessageBanner|AppAuthHeader|AppAuthFooterLink|AppPrimaryButton|AppTextButton|ForgetPassword|ResetPassword|components\.(header|footer|checkbox|pager|banner)" app/src/main/java
 
 # Old icon libraries
 grep -rnE "Iconsax|Icons\.(Filled|Outlined|AutoMirrored)" app/src/main/java
@@ -157,6 +161,16 @@ Measure with any WCAG contrast checker if you change a token.
 | 8 | Figma colors for Material widgets that don't exist in Figma (snackbar, menus, date picker) | Derived through `toColorScheme` | Review the first time you use such a widget |
 | 9 | Pager dot 22 × 6, onboarding illustration size | Feature sizes in `AppDimens` | Move into the onboarding feature when you refactor it |
 | 10 | Bottom nav selected pill is blue | Custom `AppBottomNav` (doc 16.9), not Material `NavigationBar` | Closed in code once doc 16 is typed |
+
+### Opened by the launch and auth screens (docs 14, 17)
+
+| # | Figma | Code | How to close |
+|---|---|---|---|
+| L1 | ~~Splash 01.1~~ | **Closed:** 01.1 is brand reference; 01.1a/b/c is the Android splash spec (mark only, `ic_splash_logo`, day/night themes, doc 17 §4) | — |
+| L2 | Onboarding product photo and avatars are photos | Icon tile and initials | Add the images (or Coil URLs) when the catalogue exists |
+| L3 | ~~Confetti colours~~ | **Closed:** `confetti/rose`, `confetti/sky`, `confetti/blue` tokens (doc 03) | — |
+| L4 | Firebase calls | `TODO(firebase)` in every auth ViewModel, placeholder `AuthRepositoryImpl` | Auth guide §7 (repository) and §8 (use cases) |
+| L5 | ~~02.7 inline message~~ | **Closed:** DS 4.4 `Inline alert` → `AppInlineAlert(Error)` (doc 12.12b) | — |
 
 ## 7. Definition of done
 
