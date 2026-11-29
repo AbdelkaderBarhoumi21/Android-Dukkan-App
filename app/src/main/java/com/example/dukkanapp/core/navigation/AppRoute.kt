@@ -16,20 +16,17 @@ sealed interface AppRoute {
     data object HomeScreen : AppRoute
 
     @Serializable
-
     data object LoginScreen : AppRoute
 
     @Serializable
     data object SignUpScreen : AppRoute
 
+    /** [email] is shown on the "Sent to" card; [emailJustSent] = a brand-new account (starts the resend timer). */
     @Serializable
-    data class EmailVerificationScreen(val emailJustSent: Boolean = false) : AppRoute
+    data class EmailVerificationScreen(val email: String = "", val emailJustSent: Boolean = false) : AppRoute
 
     @Serializable
-    data object ForgetPasswordScreen : AppRoute
-
-    @Serializable
-    data object ResetPasswordScreen : AppRoute
+    data object ForgotPasswordScreen : AppRoute
 
     @Serializable
     data class AllSetScreen(val firstName: String) : AppRoute

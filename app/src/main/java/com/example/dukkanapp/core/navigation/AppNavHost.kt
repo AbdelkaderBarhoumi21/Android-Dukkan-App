@@ -5,11 +5,12 @@ import androidx.navigation.NavController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
+import androidx.navigation.toRoute
+import com.example.dukkanapp.features.auth.presentation.screens.AllSetScreen
 import com.example.dukkanapp.features.auth.presentation.screens.AuthOptionsScreen
 import com.example.dukkanapp.features.auth.presentation.screens.EmailVerificationScreen
-import com.example.dukkanapp.features.auth.presentation.screens.ForgetPasswordScreen
+import com.example.dukkanapp.features.auth.presentation.screens.ForgotPasswordScreen
 import com.example.dukkanapp.features.auth.presentation.screens.LoginScreen
-import com.example.dukkanapp.features.auth.presentation.screens.ResetPasswordScreen
 import com.example.dukkanapp.features.auth.presentation.screens.SignUpScreen
 import com.example.dukkanapp.features.language.presentation.screens.LanguageSelectionScreen
 import com.example.dukkanapp.features.onboarding.presentation.screens.OnboardingScreen
@@ -23,24 +24,18 @@ import com.example.dukkanapp.features.onboarding.presentation.screens.Onboarding
 @Composable
 fun AppNavHost(startDestination: AppRoute) {
     val navController = rememberNavController()
-    // Start at Language Selection
-    NavHost(
-        navController = navController,
-        startDestination = startDestination
-    ) {
-        //  Language Selection Screen
+    NavHost(navController = navController, startDestination = startDestination) {
+
         composable<AppRoute.LanguageSelectionScreen> {
             LanguageSelectionScreen(
-
                 onNavigationToOnboarding = {
                     navController.navigate(AppRoute.OnboardingScreen) {
                         popUpTo(AppRoute.LanguageSelectionScreen) { inclusive = true }
                     }
-                }
+                },
             )
         }
 
-        //  Onboarding Screen
         composable<AppRoute.OnboardingScreen> {
             OnboardingScreen(
                 onNavigateToLogin = {
@@ -52,27 +47,20 @@ fun AppNavHost(startDestination: AppRoute) {
                     navController.navigate(AppRoute.AuthOptionsScreen) {
                         popUpTo(AppRoute.OnboardingScreen) { inclusive = true }
                     }
-                }
+                },
             )
         }
-        // Auth options screen
+
         composable<AppRoute.AuthOptionsScreen> {
             AuthOptionsScreen(
-                onNavigateToSignUp = {
-                    navController.navigate(AppRoute.SignUpScreen) { launchSingleTop = true }
-                },
-                onNavigateToLogin = {
-                    navController.navigate(AppRoute.LoginScreen) { launchSingleTop = true }
-                },
+                onNavigateToSignUp = { navController.navigate(AppRoute.SignUpScreen) { launchSingleTop = true } },
+                onNavigateToLogin = { navController.navigate(AppRoute.LoginScreen) { launchSingleTop = true } },
             )
         }
-        // Home screen
-        composable<AppRoute.HomeScreen> {
 
-        }
         composable<AppRoute.LoginScreen> {
             LoginScreen(
-                onNavigateBack = { navController.popBackStack() },
+                onNavigateBack = { navController.backOrAuthOptions() },
                 onNavigateToHome = { navController.navigateAsRoot(AppRoute.HomeScreen) },
                 onNavigateToSignUp = {
                     navController.navigate(AppRoute.SignUpScreen) {
@@ -80,68 +68,50 @@ fun AppNavHost(startDestination: AppRoute) {
                         launchSingleTop = true // no second copy if it's already on top
                     }
                 },
-                onNavigateToForgetPassword = { navController.navigate(AppRoute.ForgetPasswordScreen) },
+                onNavigateToForgotPassword = { navController.navigate(AppRoute.ForgotPasswordScreen) },
             )
         }
 
         composable<AppRoute.SignUpScreen> {
             SignUpScreen(
-                onNavigationBack = {
-                    navController.popBackStack()
-                },
+                onNavigateBack = { navController.backOrAuthOptions() },
                 onNavigateToLogin = {
-                    navController.navigate(AppRoute.LoginScreen)
+                    navController.navigate(AppRoute.LoginScreen) {
+                        popUpTo(AppRoute.SignUpScreen) { inclusive = true }
+                        launchSingleTop = true
+                    }
                 },
-                onNavigateToEmailVerification = { emailJustSent ->
-                    navController.navigateAsRoot(AppRoute.EmailVerificationScreen(emailJustSent))
-                }
+                onNavigateToEmailVerification = { email, emailJustSent ->
+                    navController.navigateAsRoot(AppRoute.EmailVerificationScreen(email, emailJustSent))
+                },
             )
         }
+
         composable<AppRoute.EmailVerificationScreen> {
             EmailVerificationScreen(
                 onNavigateToHome = { navController.navigateAsRoot(AppRoute.HomeScreen) },
-                onNavigateToAllSet = { firstName ->
-                    navController.navigateAsRoot(
-                        AppRoute.AllSetScreen(firstName)
-                    )
-                },
-                onNavigateToAuthOptions = {
-                    navController.navigateAsRoot(AppRoute.AuthOptionsScreen)
-                },
-                onNavigateToSignUp = {
-                    navController.navigateAsRoot(AppRoute.SignUpScreen)
-                }
-            )
-        }
-        composable<AppRoute.ForgetPasswordScreen> {
-            ForgetPasswordScreen(
-                onNavigateBack = {
-                    navController.popBackStack()
-                },
-                onNavigateToChangePassword = {
-                    navController.navigate(AppRoute.ResetPasswordScreen)
-                }
-            )
-        }
-        composable<AppRoute.ResetPasswordScreen> {
-            ResetPasswordScreen(
-                onNavigateBack = { navController.popBackStack() },
-                onNavigateToLogin = { navController.navigate(AppRoute.LoginScreen) }
+                onNavigateToAllSet = { firstName -> navController.navigateAsRoot(AppRoute.AllSetScreen(firstName)) },
+                onNavigateToAuthOptions = { navController.navigateAsRoot(AppRoute.AuthOptionsScreen) },
+                onNavigateToSignUp = { navController.navigateAsRoot(AppRoute.SignUpScreen) },
             )
         }
 
-    }
+        composable<AppRoute.ForgotPasswordScreen> {
+            ForgotPasswordScreen(onNavigateBack = { navController.popBackStack() })
+        }
 
+        composable<AppRoute.AllSetScreen> { entry ->
+            val route = entry.toRoute<AppRoute.AllSetScreen>()
+            AllSetScreen(
+                firstName = route.firstName,
+                // TODO(address): open the address flow (Figma 03) once it exists.
+                onNavigateToAddAddress = { navController.navigateAsRoot(AppRoute.HomeScreen) },
+                onNavigateToHome = { navController.navigateAsRoot(AppRoute.HomeScreen) },
+            )
+        }
 
-}
-
-
-private fun NavController.test(route: AppRoute) {
-    navigate(
-        route
-    ) {
-        popUpTo(graph.id) {
-            inclusive = true
+        composable<AppRoute.HomeScreen> {
+            // TODO(home): Home screen (Figma 04).
         }
     }
 }
@@ -151,4 +121,12 @@ private fun NavController.navigateAsRoot(route: AppRoute) {
     navigate(route) {
         popUpTo(graph.id) { inclusive = true }
     }
+}
+
+/**
+ * Back from Log in / Sign up. When they were opened from onboarding ("Already have an account?")
+ * there is nothing behind them, so go to Welcome instead of closing the app.
+ */
+private fun NavController.backOrAuthOptions() {
+    if (previousBackStackEntry != null) popBackStack() else navigateAsRoot(AppRoute.AuthOptionsScreen)
 }
