@@ -1,176 +1,95 @@
 package com.example.dukkanapp.features.onboarding.presentation.components
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.tooling.preview.Preview
 import com.example.dukkanapp.R
-import com.example.dukkanapp.core.common.components.buttons.AppPrimaryButton
-import com.example.dukkanapp.core.common.components.footer.AppAuthFooterLink
-import com.example.dukkanapp.core.common.components.pager.AppHorizontalPager
-import com.example.dukkanapp.core.common.components.pager.AppPagerIndicator
+import com.example.dukkanapp.core.common.components.buttons.AppButton
+import com.example.dukkanapp.core.common.components.scaffold.AppScreenBackground
+import com.example.dukkanapp.core.common.components.scaffold.AppScreenBackgroundBox
+import com.example.dukkanapp.core.theme.AppButtonSize
+import com.example.dukkanapp.core.theme.AppButtonVariant
+import com.example.dukkanapp.core.theme.AppDimens
+import com.example.dukkanapp.core.theme.AppPreviews
 import com.example.dukkanapp.core.theme.AppTheme
+import com.example.dukkanapp.features.onboarding.domain.model.OnboardingPageModel
 import com.example.dukkanapp.features.onboarding.presentation.logic.OnboardingIntent
 import com.example.dukkanapp.features.onboarding.presentation.logic.OnboardingUiState
-import com.example.dukkanapp.features.onboarding.presentation.model.OnboardingPageUiModel
-import kotlinx.coroutines.flow.collectLatest
-import kotlinx.coroutines.flow.distinctUntilChanged
+import com.example.dukkanapp.features.onboarding.presentation.model.toUiModel
 
+/**
+ * Figma 01.3–01.5. The hero swipes (a pager); the white bottom card stays and only its text changes.
+ * The ViewModel owns [OnboardingUiState.currentPage]; the pager follows it and reports swipes back.
+ */
 @Composable
 fun OnboardingScreenContent(
     state: OnboardingUiState,
     onIntent: (OnboardingIntent) -> Unit,
 ) {
-    if (state.pages.isEmpty()) return
-    val pagerState = rememberPagerState(
-        initialPage = state.currentPage,
-        pageCount = { state.pages.size }
-    )
-    val currentOnIntent by rememberUpdatedState(onIntent)
-    // Direction 1: pager -> ViewModel (user swipes). One collector for the screen's lifetime.
-    LaunchedEffect(pagerState.currentPage) {
-        snapshotFlow { pagerState.currentPage }.distinctUntilChanged().collectLatest { page ->
-            currentOnIntent(OnboardingIntent.PageChanged(page))
-        }
-    }
+    val pagerState = rememberPagerState(initialPage = state.currentPage) { state.pages.size }
 
-    // Direction 2: ViewModel -> pager (Next button tapped)
+    // ViewModel → pager: "Next" moves the pager.
     LaunchedEffect(state.currentPage) {
-        if (pagerState.currentPage != state.currentPage) {
-            pagerState.animateScrollToPage(state.currentPage)
-        }
+        if (pagerState.currentPage != state.currentPage) pagerState.animateScrollToPage(state.currentPage)
     }
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(color = MaterialTheme.colorScheme.onPrimary)
+    // Pager → ViewModel: a swipe updates the state once the page has settled.
+    LaunchedEffect(pagerState) {
+        snapshotFlow { pagerState.settledPage }.collect { onIntent(OnboardingIntent.PageChanged(it)) }
+    }
 
-    ) {
-        // ZONE 1: illustration + dots, plain background, swipeable
-        Box(
-            modifier = Modifier.weight(1f)
-        ) {
-            AppHorizontalPager(
-                pagerState = pagerState,
-                modifier = Modifier.fillMaxSize()
-            ) { page ->
-                OnboardingIllustration(page = state.pages[page])
-
-            }
-
-            AppPagerIndicator(
-                pageCount = state.pages.size,
-                currentPage = state.currentPage,
+    AppScreenBackgroundBox(background = AppScreenBackground.AuroraTall) {
+        Column(Modifier.fillMaxSize()) {
+            Box(
                 modifier = Modifier
-                    .align(
-                        Alignment.BottomCenter
-                    )
-                    .padding(bottom = AppDimens.spaceLg)
+                    .fillMaxWidth()
+                    .statusBarsPadding()
+                    .padding(horizontal = AppDimens.space8),
+                contentAlignment = Alignment.CenterEnd,
+            ) {
+                AppButton(
+                    text = stringResource(R.string.onboarding_skip),
+                    onClick = { onIntent(OnboardingIntent.SkipClicked) },
+                    variant = AppButtonVariant.Ghost,
+                    size = AppButtonSize.Small,
+                    enabled = !state.isFinishing,
+                )
+            }
+            HorizontalPager(
+                state = pagerState,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .weight(1f),
+            ) { index ->
+                OnboardingHeroFor(state.pages[index].hero, state.pages[index].heroIcon)
+            }
+            OnboardingBottomCard(
+                state = state,
+                onPrimaryClick = { onIntent(OnboardingIntent.PrimaryActionClicked) },
+                onLoginClick = { onIntent(OnboardingIntent.LoginClicked) },
             )
         }
-
-        // ZONE 2: rounded card, fixed, NOT inside the pager
-
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .background(color = MaterialTheme.colorScheme.background)
-                .border(
-                    width = AppDimens.borderWidth,
-                    color = MaterialTheme.colorScheme.outlineVariant,
-                    shape = RoundedCornerShape(
-                        topStart = AppDimens.radiusLg,
-                        topEnd = AppDimens.radiusLg
-                    )
-                )
-                .navigationBarsPadding()
-                .padding(
-                    AppDimens.spaceLg
-                ),
-            horizontalAlignment = Alignment.CenterHorizontally
-        ) {
-            Text(
-                text = stringResource(state.pages[state.currentPage].titleRes),
-                style = MaterialTheme.typography.headlineSmall,
-                color = MaterialTheme.colorScheme.onSurface,
-
-                )
-            Spacer(Modifier.height(AppDimens.spaceSm))
-            Text(
-                text = stringResource(state.pages[state.currentPage].subtitleRes),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                textAlign = TextAlign.Center
-
-            )
-            Spacer(Modifier.height(AppDimens.spaceLg))
-            AppPrimaryButton(
-                text = stringResource(state.primaryActionRes),
-                modifier = Modifier.fillMaxWidth(),
-                onClick = {
-                    onIntent(OnboardingIntent.PrimaryActionClicked)
-                }
-            )
-            Spacer(Modifier.height(AppDimens.spaceMd))
-            AppAuthFooterLink(
-                promptText = stringResource(R.string.auth_already_have_account),
-                actionText = stringResource(R.string.action_log_in),
-                onActionClick = { onIntent(OnboardingIntent.LoginClicked) },
-            )
-        }
-
     }
 }
 
-@Preview(name = "English", locale = "en")
-@Preview(name = "French", locale = "fr")
-@Preview(name = "Arabic", locale = "ar")
+@AppPreviews
 @Composable
-private fun OnboardingScreenPreview() {
+private fun OnboardingPreview() {
     AppTheme {
         OnboardingScreenContent(
             state = OnboardingUiState(
-                pages = listOf(
-                    OnboardingPageUiModel(
-                        id = "discover",
-                        titleRes = R.string.onboarding_discover_title,
-                        subtitleRes = R.string.onboarding_discover_subtitle,
-                        imageRes = R.drawable.img_onboarding_discover,
-                    ),
-                    OnboardingPageUiModel(
-                        id = "checkout",
-                        titleRes = R.string.onboarding_checkout_title,
-                        subtitleRes = R.string.onboarding_checkout_subtitle,
-                        imageRes = R.drawable.img_onboarding_checkout,
-                    ),
-                    OnboardingPageUiModel(
-                        id = "shopping",
-                        titleRes = R.string.onboarding_shopping_title,
-                        subtitleRes = R.string.onboarding_shopping_subtitle,
-                        imageRes = R.drawable.img_onboarding_shopping,
-                    ),
-                ),
-                currentPage = 0,
+                pages = listOf(OnboardingPageModel.SHOP, OnboardingPageModel.DELIVERY, OnboardingPageModel.PAY)
+                    .map { OnboardingPageModel(it).toUiModel() },
             ),
             onIntent = {},
         )

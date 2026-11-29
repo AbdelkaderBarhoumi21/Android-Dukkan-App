@@ -12,20 +12,21 @@ import javax.inject.Inject
 @HiltViewModel
 class OnboardingViewModel @Inject constructor(
     getOnboardingPages: GetOnboardingPagesUseCase,
-    private val setOnboardingCompletedUseCase: SetOnboardingCompletedUseCase
+    private val setOnboardingCompleted: SetOnboardingCompletedUseCase,
 ) : AppViewModel<OnboardingUiState, OnboardingIntent, OnboardingEffect>(
-    initialState = OnboardingUiState(pages = getOnboardingPages().map { it.toUiModel() })
+    initialState = OnboardingUiState(pages = getOnboardingPages().map { it.toUiModel() }),
 ) {
     override fun onIntent(intent: OnboardingIntent) {
         when (intent) {
             is OnboardingIntent.PageChanged -> onPageChanged(intent.page)
             OnboardingIntent.PrimaryActionClicked -> onPrimaryActionClicked()
+            OnboardingIntent.SkipClicked -> finish(OnboardingEffect.NavigateToAuthOptions)
             OnboardingIntent.LoginClicked -> finish(OnboardingEffect.NavigateToLogin)
         }
     }
 
     private fun onPageChanged(page: Int) {
-        if (currentState.pages.isNotEmpty()) return // coerceIn(0, -1) would throw
+        if (currentState.pages.isEmpty()) return // coerceIn(0, -1) would throw
         setState { copy(currentPage = page.coerceIn(0, pages.lastIndex)) }
     }
 
@@ -39,9 +40,8 @@ class OnboardingViewModel @Inject constructor(
         if (currentState.isFinishing) return
         setState { copy(isFinishing = true) }
         viewModelScope.launch {
-            setOnboardingCompletedUseCase()
+            setOnboardingCompleted()
             sendEffect(destination)
-
         }
     }
 }
