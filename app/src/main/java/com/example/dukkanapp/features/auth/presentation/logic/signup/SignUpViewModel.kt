@@ -10,49 +10,22 @@ import kotlinx.coroutines.launch
 import javax.inject.Inject
 
 @HiltViewModel
-class SignUpViewModel @Inject constructor() :
-    AppViewModel<SignUpUiState, SignUpIntent, SignUpEffect>(
-        initialState = SignUpUiState()
-    ) {
+class SignUpViewModel @Inject constructor() : AppViewModel<SignUpUiState, SignUpIntent, SignUpEffect>(
+    initialState = SignUpUiState(),
+) {
     override fun onIntent(intent: SignUpIntent) {
         when (intent) {
-            is SignUpIntent.FullNameChanged -> setState {
-                copy(
-                    fullName = intent.fullName,
-                    fullNameError = null
-                )
-            }
-
-            is SignUpIntent.EmailChanged -> setState {
-                copy(
-                    email = intent.email,
-                    emailError = null,
-                    generalError = null
-                )
-            }
-
-            is SignUpIntent.PasswordChanged -> setState {
-                copy(
-                    password = intent.password,
-                    passwordError = null
-                )
-            }
-
-            is SignUpIntent.AcceptTermsChanged -> setState {
-                copy(
-                    acceptedTerms = intent.checked,
-                    termsError = null
-                )
-            }
-
+            // Typing again clears that field's error.
+            is SignUpIntent.FullNameChanged -> setState { copy(fullName = intent.fullName, fullNameError = null) }
+            is SignUpIntent.EmailChanged -> setState { copy(email = intent.email, emailError = null) }
+            is SignUpIntent.PasswordChanged -> setState { copy(password = intent.password, passwordError = null) }
+            is SignUpIntent.AcceptTermsChanged -> setState { copy(acceptedTerms = intent.checked, termsError = null) }
             is SignUpIntent.MarketingOptInChanged -> setState { copy(marketingOptIn = intent.checked) }
-
             SignUpIntent.TermsClicked -> sendEffect(SignUpEffect.OpenUrl(AppLinks.TERMS))
             SignUpIntent.PrivacyClicked -> sendEffect(SignUpEffect.OpenUrl(AppLinks.PRIVACY))
             SignUpIntent.SignUpClicked -> onSignUpClicked()
             SignUpIntent.LoginClicked -> sendEffect(SignUpEffect.NavigateToLogin)
             SignUpIntent.BackClicked -> sendEffect(SignUpEffect.NavigateBack)
-
         }
     }
 
@@ -62,11 +35,9 @@ class SignUpViewModel @Inject constructor() :
 
         val fullName = current.fullName.trim()
         val email = current.email.trim()
-        val password = current.password
-
         val fullNameError = AuthFormValidator.validateFullName(fullName)
         val emailError = AuthFormValidator.validateEmail(email)
-        val passwordError = AuthFormValidator.validateNewPassword(password)
+        val passwordError = AuthFormValidator.validateNewPassword(current.password)
         val termsError = AuthFormValidator.validateTermsAccepted(current.acceptedTerms)
 
         if (listOf(fullNameError, emailError, passwordError, termsError).any { it != null }) {
@@ -81,18 +52,13 @@ class SignUpViewModel @Inject constructor() :
             return
         }
 
-        setState { copy(isLoading = true, generalError = null) }
+        setState { copy(isLoading = true) }
         viewModelScope.launch {
-            // Auth guide's SignUpWithEmailUseCase, extended (see below).
-            signUpWithEmail(
-                email = email,
-                password = password,
-                fullName = fullName,
-                marketingOptIn = current.marketingOptIn,
-                rememberMe = true, // (Decision 3)
-            )
-                .onSuccess { sendEffect(SignUpEffect.NavigateToEmailVerification(emailJustSent = true)) }
-                .onFailure { failure -> setState { copy(generalError = failure.toUiText()) } }
+            // TODO(firebase): signUpWithEmail(email, password, fullName, marketingOptIn, rememberMe = true)
+            //   .onSuccess { sendEffect(SignUpEffect.NavigateToEmailVerification(email, emailJustSent = true)) }
+            //   .onFailure { failure -> sendEffect(SignUpEffect.ShowToast(failure.toToastMessage())) }
             setState { copy(isLoading = false) }
+            sendEffect(SignUpEffect.NavigateToEmailVerification(email = email, emailJustSent = true))
         }
     }
+}

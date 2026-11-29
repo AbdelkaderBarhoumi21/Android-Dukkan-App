@@ -2,8 +2,8 @@ package com.example.dukkanapp.features.auth.presentation.logic.signup
 
 import com.example.dukkanapp.core.common.text.AppUiText
 import com.example.dukkanapp.core.utils.extension.isValidEmail
-import com.example.dukkanapp.core.utils.extension.isValidPassword
 
+/** Field errors live here. Errors from the server are toasts: see [SignUpEffect.ShowToast]. */
 data class SignUpUiState(
     val fullName: String = "",
     val email: String = "",
@@ -14,9 +14,8 @@ data class SignUpUiState(
     val emailError: AppUiText? = null,
     val passwordError: AppUiText? = null,
     val termsError: AppUiText? = null,
-    val generalError: AppUiText? = null,
-    val isLoading: Boolean = false
+    val isLoading: Boolean = false,
 ) {
-    val isValidEmail: Boolean get() = emailError != null && email.trim().isValidEmail()
-    val isValidPassword: Boolean get() = passwordError != null && password.trim().isValidPassword()
+    /** Green "Looks good" under the email (Figma 02.3): no error and a well-formed address. */
+    val isValidEmail: Boolean get() = emailError == null && email.trim().isValidEmail()
 }
