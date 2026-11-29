@@ -1,7 +1,9 @@
 package com.example.dukkanapp.features.auth.presentation.logic.emailverification
 
-import com.example.dukkanapp.core.common.text.AppUiText
-
+/**
+ * [isNotVerified] switches Figma 02.6 (three steps) to 02.7 (error toast in place + "Can't find it?").
+ * Messages that come and go (resent, no mail app) are toasts: see [EmailVerificationEffect.ShowToast].
+ */
 data class EmailVerificationUiState(
     val email: String = "",
     val isChecking: Boolean = false,
@@ -9,9 +11,6 @@ data class EmailVerificationUiState(
     val isSigningOut: Boolean = false,
     val resendCooldownSeconds: Int = 0,
     val isNotVerified: Boolean = false,
-    val message: Message? = null
 ) {
-    data class Message(val text: AppUiText, val isError: Boolean)
-
     val canResend: Boolean get() = !isResending && resendCooldownSeconds == 0
 }
