@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+
+    <style name="Theme.DukkanApp" parent="Theme.AppCompat.NoActionBar" />
+
+    <!-- Figma 01.1b: the dark splash uses surface/background dark (#0B1220). -->
+    <style name="Theme.DukkanApp.Splash" parent="Theme.SplashScreen">
+        <item name="windowSplashScreenBackground">@color/dukkan_background_dark</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/ic_splash_logo</item>
+        <item name="postSplashScreenTheme">@style/Theme.DukkanApp</item>
+    </style>
+</resources>

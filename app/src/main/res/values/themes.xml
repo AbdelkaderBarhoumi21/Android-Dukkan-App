@@ -3,9 +3,10 @@
 
     <style name="Theme.DukkanApp" parent="Theme.AppCompat.Light.NoActionBar" />
 
+    <!-- Figma 01.1a / 01.1c: surface/background + the mark, nothing else. -->
     <style name="Theme.DukkanApp.Splash" parent="Theme.SplashScreen">
         <item name="windowSplashScreenBackground">@color/dukkan_background</item>
-        <item name="windowSplashScreenAnimatedIcon">@drawable/ic_dukkan_mark</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/ic_splash_logo</item>
         <item name="postSplashScreenTheme">@style/Theme.DukkanApp</item>
     </style>
 </resources>

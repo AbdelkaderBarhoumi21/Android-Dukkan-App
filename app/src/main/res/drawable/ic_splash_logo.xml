@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Figma 01.1c "Android splash spec": the Dukkan mark alone, no circle behind it.
+  Android 12+ draws the splash icon on a 288 dp canvas and shows the 192 dp circle in the middle.
+  An 84 dp inset on every side leaves a 120 dp mark (288 - 2 x 84), centred inside that circle.
+-->
+<inset xmlns:android="http://schemas.android.com/apk/res/android"
+    android:drawable="@drawable/ic_dukkan_mark"
+    android:inset="84dp" />
