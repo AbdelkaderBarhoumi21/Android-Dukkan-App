@@ -28,6 +28,7 @@ import com.example.dukkanapp.core.common.components.buttons.AppIconButtonVariant
 import com.example.dukkanapp.core.common.components.feedback.AppToastHost
 import com.example.dukkanapp.core.common.components.feedback.AppToastPlacement
 import com.example.dukkanapp.core.common.components.feedback.AppToastState
+import androidx.compose.ui.unit.Dp
 import com.example.dukkanapp.core.theme.AppDimens
 import com.example.dukkanapp.core.theme.AppTheme
 import com.example.dukkanapp.core.utils.constants.AppIcons
@@ -43,6 +44,8 @@ fun AppScaffold(
     bottomBar: @Composable () -> Unit = {},
     toastState: AppToastState? = null,
     toastPlacement: AppToastPlacement = AppToastPlacement.Top,
+    /** Distance from the bottom edge for [AppToastPlacement.Bottom]. No bottom nav = `space12`. */
+    toastBottomOffset: Dp = AppDimens.space12,
     content: @Composable (PaddingValues) -> Unit,
 ) {
     AppScreenBackgroundBox(background = background, modifier = modifier) {
@@ -64,7 +67,7 @@ fun AppScaffold(
             content = content
         )
         // Drawn over the whole screen, not in Scaffold's snackbar slot, which only sits at the bottom.
-        toastState?.let { AppToastHost(state = it, placement = toastPlacement) }
+        toastState?.let { AppToastHost(state = it, placement = toastPlacement, bottomOffset = toastBottomOffset) }
 
     }
 }

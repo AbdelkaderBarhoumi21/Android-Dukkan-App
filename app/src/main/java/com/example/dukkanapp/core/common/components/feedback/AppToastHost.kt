@@ -40,6 +40,7 @@ import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.unit.Dp
 import com.example.dukkanapp.core.theme.AppDimens
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
@@ -90,7 +91,10 @@ class AppToastState {
 @Composable
 fun rememberAppToastState(): AppToastState = remember { AppToastState() }
 
-/** Top by default. Use [Bottom] when the keyboard or a sheet is open. */
+/**
+ * Top by default. Use [Bottom] when the keyboard or a sheet is open, or when the top of the
+ * screen holds the content the toast is about (Figma 02.4 forgot password).
+ */
 enum class AppToastPlacement { Top, Bottom }
 
 /** Put it last in a full-screen Box, so it draws above the screen. `AppScaffold` does this (doc 13). */
@@ -99,6 +103,7 @@ fun AppToastHost(
     state: AppToastState,
     modifier: Modifier = Modifier,
     placement: AppToastPlacement = AppToastPlacement.Top,
+    bottomOffset: Dp = AppDimens.navBar + AppDimens.space12,
 ) {
     val slidePx = with(LocalDensity.current) { AppDimens.toastSlide.roundToPx() }
     val reducedMotion = animationsDisabled()
@@ -133,7 +138,7 @@ fun AppToastHost(
                         Modifier
                             .navigationBarsPadding()
                             .imePadding()
-                            .padding(bottom = AppDimens.navBar + AppDimens.space12)
+                            .padding(bottom = bottomOffset)
                     },
                 )
                 .padding(horizontal = AppDimens.screenPadding),
