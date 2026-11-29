@@ -1,7 +1,5 @@
 package com.example.dukkanapp.features.auth.presentation.components.login
 
-import AppMessageBanner
-import AppPasswordTextField
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -22,99 +20,75 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.tooling.preview.Preview
 import com.example.dukkanapp.R
 import com.example.dukkanapp.core.common.components.buttons.AppButton
+import com.example.dukkanapp.core.common.components.buttons.AppPromptLink
 import com.example.dukkanapp.core.common.components.buttons.AppSocialButton
-import com.example.dukkanapp.core.common.components.footer.AppAuthFooterLink
+import com.example.dukkanapp.core.common.components.dividers.AppOrDivider
+import com.example.dukkanapp.core.common.components.feedback.AppToastState
+import com.example.dukkanapp.core.common.components.feedback.rememberAppToastState
 import com.example.dukkanapp.core.common.components.scaffold.AppScaffold
 import com.example.dukkanapp.core.common.components.scaffold.AppScreenBackground
 import com.example.dukkanapp.core.common.components.selection.AppCheckbox
 import com.example.dukkanapp.core.common.components.textfield.AppFieldStatus
+import com.example.dukkanapp.core.common.components.textfield.AppPasswordTextField
 import com.example.dukkanapp.core.common.components.textfield.AppTextField
 import com.example.dukkanapp.core.common.text.asString
 import com.example.dukkanapp.core.theme.AppButtonSize
 import com.example.dukkanapp.core.theme.AppButtonVariant
 import com.example.dukkanapp.core.theme.AppDimens
+import com.example.dukkanapp.core.theme.AppPreviews
 import com.example.dukkanapp.core.theme.AppTheme
 import com.example.dukkanapp.core.utils.constants.AppIcons
-import com.example.dukkanapp.features.auth.presentation.components.common.AppAuthHeader
 import com.example.dukkanapp.features.auth.presentation.components.common.AuthFormColumn
+import com.example.dukkanapp.features.auth.presentation.components.common.AuthHeader
 import com.example.dukkanapp.features.auth.presentation.components.common.AuthHeaderLogo
-import com.example.dukkanapp.features.auth.presentation.components.common.AuthOrDivider
 import com.example.dukkanapp.features.auth.presentation.logic.login.LoginIntent
 import com.example.dukkanapp.features.auth.presentation.logic.login.LoginUiState
 
+/** Figma 02.2 · Log in. */
 @Composable
 fun LoginScreenContent(
     state: LoginUiState,
     onIntent: (LoginIntent) -> Unit,
+    toastState: AppToastState,
 ) {
     val focusManager = LocalFocusManager.current
     AppScaffold(
         background = AppScreenBackground.AuroraShort,
-        onNavigationBack = {
-            onIntent(LoginIntent.BackClicked)
-        }
+        onNavigationBack = { onIntent(LoginIntent.BackClicked) },
+        toastState = toastState,
     ) { padding ->
-        AuthFormColumn(
-            padding = padding
-        ) {
-            Spacer(Modifier.height(AppDimens.space8))
-            AppAuthHeader(
+        AuthFormColumn(padding = padding) {
+            Spacer(Modifier.height(AppDimens.space16))
+            AuthHeader(
                 title = stringResource(R.string.login_title),
                 subtitle = stringResource(R.string.login_subtitle),
-                logo = AuthHeaderLogo.Mark(size = AppDimens.space32)
+                logo = AuthHeaderLogo.Mark(size = AppDimens.logoMarkSm),
             )
             Spacer(Modifier.height(AppDimens.space24))
-            state.generalError?.let { error ->
-                AppMessageBanner(
-                    message = error.asString()
-                )
-                Spacer(Modifier.height(AppDimens.space16))
-            }
+
             AppTextField(
                 value = state.email,
-                onValueChange = {
-                    onIntent(LoginIntent.EmailChanged(it))
-                },
+                onValueChange = { onIntent(LoginIntent.EmailChanged(it)) },
                 label = stringResource(R.string.label_email),
                 placeholder = stringResource(R.string.auth_email_placeholder),
                 leadingIcon = painterResource(AppIcons.Mail),
-                helperText = state.emailError?.asString(),
-                // Login never shows green: no Success status here.
-                status = if (state.emailError != null) AppFieldStatus.Error else AppFieldStatus.Default,
-                enabled = !state.isLoading,
-                keyboardOptions = KeyboardOptions(
-                    keyboardType = KeyboardType.Email, imeAction = ImeAction.Next
-                ),
-                keyboardActions = KeyboardActions(
-                    onNext = {
-                        focusManager.moveFocus(FocusDirection.Down)
-                    }
-                ),
                 trailingIcon = if (state.email.isNotEmpty()) {
-                    {
-                        IconButton(onClick = { onIntent(LoginIntent.EmailChanged("")) }) {
-                            Icon(
-                                painter = painterResource(AppIcons.X),
-                                contentDescription = stringResource(R.string.cd_clear_text),
-                                tint = AppTheme.colors.textTertiary,
-                                modifier = Modifier.size(AppDimens.iconSm),
-                            )
-                        }
-                    }
+                    { ClearTextButton(onClick = { onIntent(LoginIntent.EmailChanged("")) }) }
                 } else {
                     null
                 },
+                helperText = state.emailError?.asString(),
+                status = if (state.emailError != null) AppFieldStatus.Error else AppFieldStatus.Default,
+                enabled = !state.isLoading,
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email, imeAction = ImeAction.Next),
+                keyboardActions = KeyboardActions(onNext = { focusManager.moveFocus(FocusDirection.Down) }),
             )
             Spacer(Modifier.height(AppDimens.space16))
-
             AppPasswordTextField(
                 value = state.password,
-                onValueChange = {
-                    onIntent(LoginIntent.PasswordChanged(it))
-                },
+                onValueChange = { onIntent(LoginIntent.PasswordChanged(it)) },
                 label = stringResource(R.string.label_password),
                 placeholder = stringResource(R.string.label_password),
                 helperText = state.passwordError?.asString(),
@@ -123,28 +97,25 @@ fun LoginScreenContent(
                 keyboardActions = KeyboardActions(onDone = {
                     focusManager.clearFocus()
                     onIntent(LoginIntent.LoginClicked)
-                })
+                }),
             )
-            Spacer(Modifier.height(AppDimens.space4))
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween
-            ) {
+            Spacer(Modifier.height(AppDimens.space8))
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 AppCheckbox(
                     checked = state.rememberMe,
                     onCheckedChange = { onIntent(LoginIntent.RememberMeChanged(it)) },
-                    label = stringResource(R.string.login_remember_me)
+                    label = stringResource(R.string.login_remember_me),
+                    enabled = !state.isLoading,
+                    modifier = Modifier.weight(1f),
                 )
-
                 AppButton(
                     text = stringResource(R.string.login_forgot_password),
                     onClick = { onIntent(LoginIntent.ForgotPasswordClicked) },
                     variant = AppButtonVariant.Ghost,
-                    size = AppButtonSize.Small
+                    size = AppButtonSize.Small,
                 )
             }
-            Spacer(Modifier.height(AppDimens.space12))
+            Spacer(Modifier.height(AppDimens.space16))
             AppButton(
                 text = stringResource(R.string.action_log_in),
                 onClick = {
@@ -153,56 +124,64 @@ fun LoginScreenContent(
                 },
                 trailingIcon = painterResource(AppIcons.ArrowRight),
                 isLoading = state.isLoading,
-                modifier = Modifier.fillMaxWidth()
+                modifier = Modifier.fillMaxWidth(),
             )
             Spacer(Modifier.height(AppDimens.space24))
-            AuthOrDivider(
-                text = stringResource(R.string.auth_or_continue_with)
-            )
-            Spacer(Modifier.height(AppDimens.space16))
-            Row(
-                horizontalArrangement = Arrangement.spacedBy(AppDimens.space12)
-            ) {
+            AppOrDivider(text = stringResource(R.string.auth_or_continue_with))
+            Spacer(Modifier.height(AppDimens.space20))
+            Row(horizontalArrangement = Arrangement.spacedBy(AppDimens.space12)) {
                 AppSocialButton(
                     text = stringResource(R.string.auth_google),
                     logo = painterResource(AppIcons.Google),
-                    onClick = {
-                        onIntent(LoginIntent.GoogleClicked)
-                    }, modifier = Modifier.weight(1f)
+                    onClick = { onIntent(LoginIntent.GoogleClicked) },
+                    enabled = !state.isLoading,
+                    modifier = Modifier.weight(1f),
                 )
                 AppSocialButton(
                     text = stringResource(R.string.auth_facebook),
                     logo = painterResource(AppIcons.Facebook),
-                    onClick = {
-                        onIntent(LoginIntent.FacebookClicked)
-                    }, modifier = Modifier.weight(1f)
+                    onClick = { onIntent(LoginIntent.FacebookClicked) },
+                    enabled = !state.isLoading,
+                    modifier = Modifier.weight(1f),
                 )
             }
 
             Spacer(
                 Modifier
                     .weight(1f)
-                    .heightIn(min = AppDimens.space24)
+                    .heightIn(min = AppDimens.space24),
             )
 
-            AppAuthFooterLink(
-                promptText = stringResource(R.string.login_no_account),
-                actionText = stringResource(R.string.signup_create_account),
-                onActionClick = {
-                    onIntent(LoginIntent.SignUpClicked)
-                }
+            AppPromptLink(
+                prompt = stringResource(R.string.login_no_account),
+                action = stringResource(R.string.signup_create_account),
+                onClick = { onIntent(LoginIntent.SignUpClicked) },
             )
-
         }
     }
 }
 
-@Preview(showBackground = false, widthDp = 399, heightDp = 852)
+/** The × in a filled email field (Figma 02.2 "Trailing"). */
 @Composable
-private fun LoginScreenPreview(
+private fun ClearTextButton(onClick: () -> Unit) {
+    IconButton(onClick = onClick) {
+        Icon(
+            painter = painterResource(AppIcons.X),
+            contentDescription = stringResource(R.string.cd_clear_text),
+            tint = AppTheme.colors.textTertiary,
+            modifier = Modifier.size(AppDimens.iconSm),
+        )
+    }
+}
 
-) {
+@AppPreviews
+@Composable
+private fun LoginPreview() {
     AppTheme {
-        LoginScreenContent(state = LoginUiState(email = "amira.bensalah@gmail.com"), onIntent = {})
+        LoginScreenContent(
+            state = LoginUiState(email = "amira.bensalah@gmail.com", password = "Dukkan#2026"),
+            onIntent = {},
+            toastState = rememberAppToastState(),
+        )
     }
 }
