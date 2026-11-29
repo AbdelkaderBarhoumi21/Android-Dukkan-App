@@ -79,10 +79,11 @@ object AppTheme {
 /**
  * Dukkan theme. Wrap every screen and every preview in it.
  *
- * @param darkTheme light or dark tokens (Figma 01 / 1.2).
+ * @param darkTheme light or dark tokens (Figma 1.1 / 1.2).
  * @param isArabic Cairo type scale instead of Plus Jakarta Sans (Figma "Typography · Cairo").
  *   Defaults to the current app language.
  */
+
 @Composable
 fun AppTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
@@ -92,10 +93,11 @@ fun AppTheme(
     val colors = if (darkTheme) DarkAppColors else LightAppColors
     val gradients = if (darkTheme) DarkAppGradients else LightAppGradients
     val shadows = if (darkTheme) DarkAppShadows else LightAppShadows
-    val colorScheme = remember(darkTheme) { colors.toColorScheme(isDark = darkTheme) }
+    val colorScheme =
+        remember(darkTheme) { colors.toColorScheme(isDark = darkTheme) }
+
     val typography = if (isArabic) ArabicTypography else LatinTypography
     val textStyles = if (isArabic) ArabicTextStyles else LatinTextStyles
-
     CompositionLocalProvider(
         LocalAppColors provides colors,
         LocalAppGradients provides gradients,
@@ -106,7 +108,7 @@ fun AppTheme(
             colorScheme = colorScheme,
             typography = typography,
             shapes = AppShapes,
-            content = content,
+            content = content
         )
     }
 }
@@ -133,11 +135,8 @@ The app switches language with AppCompat per-app locales, which recreates the ac
 ```kotlin
 package com.example.dukkanapp.features.settings.domain.model
 
-/** The user's appearance choice on the App settings screen. */
 enum class ThemeMode {
-    LIGHT,
-    DARK,
-    SYSTEM,
+    LIGHT, DARK, SYSTEM
 }
 ```
 
@@ -159,6 +158,7 @@ package com.example.dukkanapp.features.settings.data.datasources.local
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.edit
+import com.example.dukkanapp.core.error.guard.guardLocalException
 import com.example.dukkanapp.core.utils.constants.AppPreferencesKeys
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
@@ -167,13 +167,16 @@ import javax.inject.Inject
 class ThemePreferenceLocalDataSource @Inject constructor(
     private val dataStore: DataStore<Preferences>
 ) {
-
     /** The saved enum name, or null when the user never chose. */
     val savedThemeMode: Flow<String?> =
-        dataStore.data.map { prefs -> prefs[AppPreferencesKeys.THEME_MODE] }
+        dataStore.data.map { prefs -> prefs[AppPreferencesKeys.THEME_MODE] }.guardLocalException()
 
-    suspend fun saveThemeMode(name: String) {
-        dataStore.edit { it[AppPreferencesKeys.THEME_MODE] = name }
+    suspend fun saveThemeMode(themeName: String) {
+        guardLocalException {
+            dataStore.edit { prefs ->
+                prefs[AppPreferencesKeys.THEME_MODE] = themeName
+            }
+        }
     }
 }
 ```
@@ -183,12 +186,13 @@ class ThemePreferenceLocalDataSource @Inject constructor(
 ```kotlin
 package com.example.dukkanapp.features.settings.domain.repository
 
+import com.example.dukkanapp.core.error.AppResult
 import com.example.dukkanapp.features.settings.domain.model.ThemeMode
 import kotlinx.coroutines.flow.Flow
 
 interface ThemeRepository {
-    val themeMode: Flow<ThemeMode>
-    suspend fun setThemeMode(mode: ThemeMode)
+    val themeMode: Flow<AppResult<ThemeMode>>
+    suspend fun setThemeMode(mode: ThemeMode): AppResult<Unit>
 }
 ```
 
@@ -197,26 +201,29 @@ interface ThemeRepository {
 ```kotlin
 package com.example.dukkanapp.features.settings.data.repository
 
+import com.example.dukkanapp.core.error.AppResult
+import com.example.dukkanapp.core.error.guard.guardFailure
+import com.example.dukkanapp.core.error.mapper.AppFailureMapper
 import com.example.dukkanapp.features.settings.data.datasources.local.ThemePreferenceLocalDataSource
 import com.example.dukkanapp.features.settings.domain.model.ThemeMode
 import com.example.dukkanapp.features.settings.domain.repository.ThemeRepository
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import javax.inject.Inject
 
 class ThemeRepositoryImpl @Inject constructor(
-    private val localDataSource: ThemePreferenceLocalDataSource
+    private val localDataSource: ThemePreferenceLocalDataSource,
+    private val failureMapper: AppFailureMapper,
 ) : ThemeRepository {
+    override val themeMode: Flow<AppResult<ThemeMode>> =
+        localDataSource.savedThemeMode.map { saved ->
+            ThemeMode.entries.firstOrNull { it.name == saved } ?: ThemeMode.SYSTEM
+        }.guardFailure(failureMapper)
 
-    override val themeMode: Flow<ThemeMode> =
-        localDataSource.savedThemeMode
-            .map { saved -> ThemeMode.entries.firstOrNull { it.name == saved } ?: ThemeMode.SYSTEM }
-            .distinctUntilChanged()
-
-    override suspend fun setThemeMode(mode: ThemeMode) {
-        localDataSource.saveThemeMode(mode.name)
-    }
+    override suspend fun setThemeMode(mode: ThemeMode): AppResult<Unit> =
+        failureMapper.guardFailure {
+            localDataSource.saveThemeMode(mode.name)
+        }
 }
 ```
 
@@ -227,29 +234,37 @@ An unknown or missing value falls back to `SYSTEM`. If you rename an enum entry 
 ```kotlin
 package com.example.dukkanapp.features.settings.domain.usecase
 
+import com.example.dukkanapp.core.error.AppResult
+import com.example.dukkanapp.core.usecase.FlowUseCase
+import com.example.dukkanapp.core.usecase.NoParams
 import com.example.dukkanapp.features.settings.domain.model.ThemeMode
 import com.example.dukkanapp.features.settings.domain.repository.ThemeRepository
 import kotlinx.coroutines.flow.Flow
 import javax.inject.Inject
 
 class ObserveThemeModeUseCase @Inject constructor(
-    private val repository: ThemeRepository
-) {
-    operator fun invoke(): Flow<ThemeMode> = repository.themeMode
+    private val repo: ThemeRepository
+) : FlowUseCase<NoParams, AppResult<ThemeMode>> {
+    override fun invoke(params: NoParams): Flow<AppResult<ThemeMode>> =
+        repo.themeMode
 }
 ```
 
 ```kotlin
 package com.example.dukkanapp.features.settings.domain.usecase
 
+import com.example.dukkanapp.core.error.AppResult
+import com.example.dukkanapp.core.usecase.UseCase
 import com.example.dukkanapp.features.settings.domain.model.ThemeMode
 import com.example.dukkanapp.features.settings.domain.repository.ThemeRepository
 import javax.inject.Inject
 
 class SetThemeModeUseCase @Inject constructor(
-    private val repository: ThemeRepository
-) {
-    suspend operator fun invoke(mode: ThemeMode) = repository.setThemeMode(mode)
+    private val repo: ThemeRepository
+) : UseCase<ThemeMode, Unit> {
+    override suspend fun invoke(params: ThemeMode): AppResult<Unit> =
+        repo.setThemeMode(params)
+
 }
 ```
 
@@ -329,7 +344,7 @@ class MainActivity : AppCompatActivity() {
         // Keep the splash until we know where to go AND which theme to paint
         splashScreen.setKeepOnScreenCondition {
             appStartViewModel.startDestination.value == null ||
-                appStartViewModel.themeMode.value == null
+                    appStartViewModel.themeMode.value == null
         }
         enableEdgeToEdge()
         setContent {
@@ -345,13 +360,23 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    /** Status and navigation bar icons follow the app theme, not only the system. */
+    /** Status and navigation bar icons follow the app theme, not only the system.
+     * Why not just call enableEdgeToEdge directly in the composable? Compose may re-run composable code many times.
+     * A side effect placed there would run on every recomposition.
+     * An effect with a key runs only when the key changes.
+     * */
     @Composable
     private fun SystemBarsEffect(darkTheme: Boolean) {
         DisposableEffect(darkTheme) {
             enableEdgeToEdge(
-                statusBarStyle = SystemBarStyle.auto(Color.TRANSPARENT, Color.TRANSPARENT) { darkTheme },
-                navigationBarStyle = SystemBarStyle.auto(Color.TRANSPARENT, Color.TRANSPARENT) { darkTheme },
+                statusBarStyle = SystemBarStyle.auto(
+                    Color.TRANSPARENT,
+                    Color.TRANSPARENT
+                ) { darkTheme },
+                navigationBarStyle = SystemBarStyle.auto(
+                    Color.TRANSPARENT,
+                    Color.TRANSPARENT
+                ) { darkTheme },
             )
             onDispose {}
         }
@@ -378,7 +403,6 @@ The settings screen (Figma 11.3) is a normal MVI feature. Its ViewModel calls `S
 
 ```kotlin
 package com.example.dukkanapp.core.theme
-
 import android.content.res.Configuration
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -405,7 +429,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.tooling.preview.Preview
 
-/** Every Dukkan token on one scrollable page. Compare it with Figma "1.1 · Colour & effects". */
+/** Every Dukkan token on one scrollable page. Compare it with Figma "01 · Foundations". */
 @Composable
 fun ThemeCatalog() {
     val colors = AppTheme.colors
@@ -436,7 +460,7 @@ private fun AppColors.asNamedList(): List<Pair<String, Color>> = listOf(
     "background" to background, "card" to card, "field" to field, "sheet" to sheet,
     "textPrimary" to textPrimary, "textSecondary" to textSecondary,
     "textTertiary" to textTertiary, "textLabel" to textLabel,
-    "border" to border, "borderStrong" to borderStrong,
+    "border" to border, "borderStrong" to borderStrong, "borderControl" to borderControl,
     "brand" to brand, "brandPressed" to brandPressed, "brandSoft" to brandSoft,
     "brandSoftText" to brandSoftText, "brandRing" to brandRing, "onBrand" to onBrand,
     "success" to success, "successText" to successText, "successSoft" to successSoft,
@@ -446,7 +470,7 @@ private fun AppColors.asNamedList(): List<Pair<String, Color>> = listOf(
     "inverse" to inverse, "onInverse" to onInverse, "scrim" to scrim, "shadow" to shadow,
     "iconWishlist" to iconWishlist, "iconSilver" to iconSilver, "borderSubtle" to borderSubtle,
     "handle" to handle, "skeleton" to skeleton, "skeletonHighlight" to skeletonHighlight,
-    "textPoints" to textPoints, "textFlash" to textFlash,
+    "textPoints" to textPoints, "textFlash" to textFlash, "confettiRose" to confettiRose, "confettiSky" to confettiSky, "confettiBlue" to confettiBlue,
 )
 
 @Composable
@@ -622,9 +646,12 @@ package com.example.dukkanapp.core.theme
 import android.content.res.Configuration
 import androidx.compose.ui.tooling.preview.Preview
 
-/** Light, Dark and Arabic (RTL) at the Figma frame width (393dp). */
+// Without uiMode, AppTheme reads isSystemInDarkTheme() as false, so you get a light screen twice.
 @Preview(name = "Light", showBackground = true, widthDp = 393)
-@Preview(name = "Dark", showBackground = true, widthDp = 393, uiMode = Configuration.UI_MODE_NIGHT_YES)
+@Preview(
+    name = "Dark", showBackground = true, widthDp = 393,
+    uiMode = Configuration.UI_MODE_NIGHT_YES
+)
 @Preview(name = "Arabic", showBackground = true, widthDp = 393, locale = "ar")
 annotation class AppPreviews
 ```

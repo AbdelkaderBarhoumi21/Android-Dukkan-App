@@ -192,7 +192,11 @@ fun Modifier.cardHighlight(color: Color, radius: Dp = AppDimens.cardHighlightRad
     val r = radius.toPx()
     val center = Offset(x = if (layoutDirection == LayoutDirection.Ltr) size.width else 0f, y = 0f)
     drawCircle(
-        brush = Brush.radialGradient(listOf(color, color.copy(alpha = 0f)), center = center, radius = r),
+        brush = Brush.radialGradient(
+            listOf(color, color.copy(alpha = 0f)),
+            center = center,
+            radius = r
+        ),
         radius = r,
         center = center,
     )
@@ -234,9 +238,6 @@ import androidx.compose.ui.unit.dp
 /**
  * One Figma drop shadow: color already includes its alpha.
  * [outline] is an optional 1 dp border drawn with the shadow (dark-mode cards).
- *
- * The offset / blur / spread numbers below are Figma effect styles (`Elevation/*`).
- * This file and `AppDimens.kt` are the only places allowed to write a raw dp (doc 07).
  */
 @Immutable
 data class AppShadow(
@@ -325,7 +326,6 @@ internal val DarkAppShadows = AppShadows(
         onStatus = AppPalette.Night900,
     ),
 )
-
 internal val LocalAppShadows = staticCompositionLocalOf<AppShadows> {
     error("AppShadows not provided: wrap content in AppTheme")
 }
@@ -334,6 +334,12 @@ internal val LocalAppShadows = staticCompositionLocalOf<AppShadows> {
  * Draws a Figma-style drop shadow behind the content, plus the token's 1 dp outline if it has one.
  * Put it BEFORE `clip` / `background` in the modifier chain, so the shadow is not clipped
  * and the outline is drawn on top of the background.
+ * Box(
+ *     modifier = Modifier
+ *         .appShadow(AppTheme.shadows.card, RoundedCornerShape(AppDimens.radiusCard)) // 1. shadow (+ dark border)
+ *         .clip(RoundedCornerShape(AppDimens.radiusCard))                            // 2. then clip
+ *         .background(AppTheme.colors.card),                                         // 3. then paint
+ * )
  */
 fun Modifier.appShadow(shadow: AppShadow, shape: Shape): Modifier {
     val withShadow = dropShadow(
