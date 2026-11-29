@@ -101,6 +101,7 @@ Newer primitives:
 | `textTertiary`  | text/tertiary                      | Slate400 `#94A3B8`  | Slate500 `#64748B`               |
 | `border`        | border/default                     | Slate200 `#E2E8F0`  | Night700 `#24314F`               |
 | `borderStrong`  | border/strong                      | Slate300 `#CBD5E1`  | Slate600 `#475569`               |
+| `confettiRose` / `confettiSky` / `confettiBlue` | confetti/rose · sky · blue (decorative) | Rose500 · Blue300 · Blue500 | Rose500 · Blue300 · Blue400 |
 | `borderControl` | border/control (**new**)           | Slate500 `#64748B`  | Slate500 `#64748B`               |
 | `brand`         | brand/primary                      | Blue600 `#2563EB`   | Blue400 `#6090FA`                |
 | `brandPressed`  | brand/pressed                      | Blue700 `#1D4ED8`   | Blue500 `#3B6FF6`                |

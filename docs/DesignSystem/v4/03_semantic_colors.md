@@ -32,6 +32,9 @@ Light values: `1.1 · Colour & effects → Semantic tokens · light`. Dark value
 | `textTertiary` | text/tertiary | Slate400 `#94A3B8` | Slate500 `#64748B` | placeholders, "or", hints, idle icons, disabled text |
 | `border` | border/default | Slate200 `#E2E8F0` | Night700 `#24314F` | outline buttons, chips, cards, switch off, dark card outline |
 | `borderStrong` | border/strong | Slate300 `#CBD5E1` | Slate600 `#475569` | stronger dividers and outlines (no longer used by checkbox / radio) |
+| `confettiRose` | confetti/rose | Rose500 `#F43F5E` | Rose500 | decorative only: 02.5 confetti |
+| `confettiSky` | confetti/sky | Blue300 `#93B4FD` | Blue300 | decorative only |
+| `confettiBlue` | confetti/blue | Blue500 `#3B6FF6` | Blue400 `#6090FA` | decorative only |
 | `borderControl` | border/control (**new**) | Slate500 `#64748B` | Slate500 `#64748B` | unchecked checkbox and radio outline: ≥ 3 : 1 on white (4.8), background (4.5), dark card (3.6), dark field (3.2) |
 | `brand` | brand/primary | Blue600 `#2563EB` | Blue400 `#6090FA` | links, selected, focus border, checkbox on |
 | `brandPressed` | brand/pressed | Blue700 `#1D4ED8` | Blue500 `#3B6FF6` | pressed fill |
@@ -115,7 +118,7 @@ data class AppColors(
     // Lines
     val border: Color,
     val borderStrong: Color,
-    val borderControl: Color,   // Figma border/control: unchecked checkbox / radio outline
+    val borderControl: Color, // Figma border/control: unchecked checkbox / radio outline
 
     // Brand
     val brand: Color,
@@ -156,6 +159,11 @@ data class AppColors(
     val skeletonHighlight: Color,
     val textPoints: Color,
     val textFlash: Color,
+
+    // Decorative: confetti on 02.5 All set (Figma confetti/*). Never use them for meaning.
+    val confettiRose: Color,
+    val confettiSky: Color,
+    val confettiBlue: Color,
 )
 
 internal val LightAppColors = AppColors(
@@ -207,9 +215,12 @@ internal val LightAppColors = AppColors(
     skeletonHighlight = AppPalette.SkeletonHighlight,
     textPoints = AppPalette.Amber800,
     textFlash = AppPalette.Orange600,
+    confettiRose = AppPalette.Rose500,
+    confettiSky = AppPalette.Blue300,
+    confettiBlue = AppPalette.Blue500,
 )
 
-/** Official Figma `1.2 · Dark mode` values. Fields marked "derived" are ours (see the table above). */
+/** Official Figma `1.2 · Dark mode` values. Fields marked "derived" are ours (see doc 03). */
 internal val DarkAppColors = AppColors(
     background = AppPalette.Night950,
     card = AppPalette.Night900,
@@ -259,10 +270,13 @@ internal val DarkAppColors = AppColors(
     skeletonHighlight = AppPalette.Night700,
     textPoints = AppPalette.Amber300,
     textFlash = AppPalette.Orange400,
+    confettiRose = AppPalette.Rose500,
+    confettiSky = AppPalette.Blue300,
+    confettiBlue = AppPalette.Blue400,
 )
 
 internal val LocalAppColors = staticCompositionLocalOf<AppColors> {
-    error("AppColors not provided: wrap content in AppTheme")
+    error("AppColors not provided wrap content in AppTheme")
 }
 ```
 

@@ -53,11 +53,6 @@ package com.example.dukkanapp.core.theme
 
 import androidx.compose.ui.graphics.Color
 
-/**
- * Raw Dukkan colors, named by hue and tone (same names as Figma).
- *
- * Only files in this package may read it. Screens and components use [AppColors] instead.
- */
 internal object AppPalette {
 
     // Brand blue
