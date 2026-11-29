@@ -9,7 +9,6 @@
     <string name="action_get_started">Commencer</string>
     <string name="action_log_in">Se connecter</string>
     <string name="action_change">Modifier</string>
-    <string name="action_resend">Renvoyer</string>
     <string name="action_open_email_app">Ouvrir l’app e-mail</string>
     <string name="resend_prompt">Pas reçu&#160;?</string>
     <string name="resend_in">Renvoyer dans %1$s</string>
@@ -27,20 +26,7 @@
     <string name="cd_decrease">Diminuer la quantité</string>
     <string name="cd_remove_from_cart">Retirer du panier</string>
 
-    <!-- Language selection -->
-    <string name="language_selection_title">Choisissez la langue</string>
-    <string name="language_selection_subtitle">Sélectionnez votre langue préférée ci-dessous. Cela nous aide à mieux vous servir.</string>
-    <string name="language_selection_you_selected">Vous avez sélectionné</string>
-    <string name="language_selection_all_languages">Toutes les langues</string>
-    <string name="language_selection_search_hint">Rechercher</string>
 
-    <!-- Onboarding -->
-    <string name="onboarding_discover_title">Découvrez nos produits</string>
-    <string name="onboarding_discover_subtitle">Parcourez des milliers de produits, de la mode à la tech. Trouvez ce que vous aimez, sans effort.</string>
-    <string name="onboarding_checkout_title">Paiement sans tracas</string>
-    <string name="onboarding_checkout_subtitle">Paiements fluides et livraison rapide. Commencez à acheter plus intelligemment dès aujourd\'hui.</string>
-    <string name="onboarding_shopping_title">Shopping facile et agréable</string>
-    <string name="onboarding_shopping_subtitle">Commencez vos achats maintenant et profitez d\'un monde de commodité !</string>
 
     <!-- Auth: shared fields, social and legal -->
     <string name="label_email">E-mail</string>
@@ -83,7 +69,6 @@
     <string name="login_no_account">Nouveau sur Dukkan ?</string>
 
     <!-- Sign up (Figma 02.3) -->
-    <string name="signup_step">%1$d/%2$d</string>
     <string name="signup_title">Créez votre compte</string>
     <string name="signup_subtitle">C\'est gratuit et ça prend moins d\'une minute.</string>
     <string name="signup_accept_terms">J’accepte les %1$s et la %2$s</string>
@@ -98,12 +83,6 @@
     <string name="forgot_sent_body">Lien envoyé à %1$s</string>
     <string name="forgot_sent_expiry">Il expire dans 1 heure.</string>
 
-    <!-- Old forgot / reset password screens: delete after those screens are migrated -->
-    <string name="forgetpassword_title">Mot de passe oublié ?</string>
-    <string name="forgetpassword_subtitle">Pas d\'inquiétude ! Saisissez votre e-mail et nous vous enverrons un lien de réinitialisation.</string>
-    <string name="forgetpassword_send_reset_link">Envoyer le lien de réinitialisation</string>
-    <string name="forgetpassword_back_to_login">Retour à la connexion</string>
-    <string name="signup_confirm_password_placeholder">Confirmer le mot de passe</string>
 
     <!-- All set (Figma 02.5) -->
     <string name="all_set_title">Tout est prêt, %1$s&#160;!</string>
@@ -163,4 +142,41 @@
     <string name="error_conflict">Cet élément a été modifié ailleurs. Veuillez actualiser et réessayer.</string>
     <string name="error_unknown">Une erreur s\'est produite. Veuillez réessayer.</string>
     <string name="error_storage_unavailable">Impossible d\'enregistrer sur cet appareil. Vérifiez l\'espace de stockage et réessayez.</string>
+
+    <!-- Launch screens and auth (docs 14, 17) -->
+    <string name="step_count">%1$d/%2$d</string>
+    <string name="currency_tnd">TND</string>
+    <string name="language_title">Choisissez votre langue</string>
+    <string name="language_subtitle">Choisissez votre langue préférée. Vous pourrez la changer à tout moment dans les Paramètres.</string>
+    <string name="language_hero_title">Marhba · Bienvenue</string>
+    <string name="language_hero_subtitle">Bienvenue sur Dukkan</string>
+    <string name="language_tip_rtl">L\'arabe passe toute l\'app de droite à gauche.</string>
+    <string name="language_phone_language">Langue du téléphone</string>
+    <string name="language_name_arabic">Arabe</string>
+    <string name="language_name_french">Français</string>
+    <string name="language_name_english">Anglais</string>
+    <string name="onboarding_skip">Passer</string>
+    <string name="onboarding_shop_title">Tout ce qu\'il vous faut, dans un seul sac</string>
+    <string name="onboarding_shop_body">Mode, high-tech, beauté et maison, de boutiques locales et de marques de confiance.</string>
+    <string name="onboarding_delivery_title">Livré en 30 minutes</string>
+    <string name="onboarding_delivery_body">Suivi en direct du magasin à votre porte, partout dans le Grand Tunis.</string>
+    <string name="onboarding_pay_title">Payez comme vous voulez, économisez plus</string>
+    <string name="onboarding_pay_body">Paiement à la livraison ou par carte. Coupons, offres flash et points pour dépenser moins.</string>
+    <string name="onboarding_card_product">Pulse Max</string>
+    <string name="onboarding_card_discount" formatted="false">-13%</string>
+    <string name="onboarding_card_shoppers">+12 000</string>
+    <string name="onboarding_card_rating">4,9 · 38k avis</string>
+    <string name="onboarding_card_rating_caption">Le mieux noté à Tunis</string>
+    <string name="onboarding_card_courier">Karim est en route</string>
+    <string name="onboarding_card_courier_caption">Scooter · à 8 min</string>
+    <string name="onboarding_card_eta_label">ARRIVÉE</string>
+    <string name="onboarding_card_eta_time">12:40</string>
+    <string name="onboarding_card_live">Suivi en direct</string>
+    <string name="onboarding_card_cash">Paiement à la livraison</string>
+    <string name="onboarding_card_coupon_caption">Coupon appliqué</string>
+    <string name="onboarding_card_coupon_discount" formatted="false">-15%</string>
+    <string name="onboarding_card_coupon_code">WELCOME15</string>
+    <string name="onboarding_card_points">+120 points sur cette commande</string>
+    <string name="forgot_toast_title">Lien de réinitialisation envoyé</string>
+    <string name="all_set_title_no_name">Tout est prêt !</string>
 </resources>

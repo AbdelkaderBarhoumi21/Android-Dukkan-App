@@ -6,10 +6,9 @@
     <!-- Common actions -->
     <string name="action_continue">Continue</string>
     <string name="action_next">Next</string>
-    <string name="action_get_started">Get Started</string>
+    <string name="action_get_started">Get started</string>
     <string name="action_log_in">Log in</string>
     <string name="action_change">Change</string>
-    <string name="action_resend">Resend</string>
     <string name="action_open_email_app">Open email app</string>
     <string name="resend_prompt">Didn’t get it?</string>
     <string name="resend_in">Resend in %1$s</string>
@@ -27,20 +26,7 @@
     <string name="cd_decrease">Decrease quantity</string>
     <string name="cd_remove_from_cart">Remove from cart</string>
 
-    <!-- Language selection -->
-    <string name="language_selection_title">Choose the language</string>
-    <string name="language_selection_subtitle">Select your preferred language below. This helps us serve you better.</string>
-    <string name="language_selection_you_selected">You Selected</string>
-    <string name="language_selection_all_languages">All Languages</string>
-    <string name="language_selection_search_hint">Search</string>
 
-    <!-- Onboarding -->
-    <string name="onboarding_discover_title">Discover Our Products</string>
-    <string name="onboarding_discover_subtitle">Browse thousands of products, from fashion to tech. Find what you love, effortlessly.</string>
-    <string name="onboarding_checkout_title">Hassle-Free Checkout</string>
-    <string name="onboarding_checkout_subtitle">Seamless payments and speedy delivery. Start shopping smarter today.</string>
-    <string name="onboarding_shopping_title">Easy and Happy Shopping</string>
-    <string name="onboarding_shopping_subtitle">Start shopping now and enjoy a world of convenience!</string>
 
     <!-- Auth: shared fields, social and legal -->
     <string name="label_email">Email</string>
@@ -83,7 +69,6 @@
     <string name="login_no_account">New to Dukkan?</string>
 
     <!-- Sign up (Figma 02.3) -->
-    <string name="signup_step">%1$d/%2$d</string>
     <string name="signup_title">Create your account</string>
     <string name="signup_subtitle">It\'s free and takes less than a minute.</string>
     <string name="signup_accept_terms">I agree to the %1$s and %2$s</string>
@@ -98,12 +83,6 @@
     <string name="forgot_sent_body">Link sent to %1$s</string>
     <string name="forgot_sent_expiry">It expires in 1 hour.</string>
 
-    <!-- Old forgot / reset password screens: delete after those screens are migrated -->
-    <string name="forgetpassword_title">Forgot Your Password?</string>
-    <string name="forgetpassword_subtitle">No worries! Enter your email, and we\'ll send you a reset link.</string>
-    <string name="forgetpassword_send_reset_link">Send Reset Link</string>
-    <string name="forgetpassword_back_to_login">Back to Login</string>
-    <string name="signup_confirm_password_placeholder">Confirm password</string>
 
     <!-- All set (Figma 02.5) -->
     <string name="all_set_title">You’re all set, %1$s!</string>
@@ -163,4 +142,41 @@
     <string name="error_conflict">This was changed elsewhere. Please refresh and try again.</string>
     <string name="error_unknown">Something went wrong. Please try again.</string>
     <string name="error_storage_unavailable">Couldn\'t save on this device. Check your free storage and try again.</string>
+
+    <!-- Launch screens and auth (docs 14, 17) -->
+    <string name="step_count">%1$d/%2$d</string>
+    <string name="currency_tnd">TND</string>
+    <string name="language_title">Choose your language</string>
+    <string name="language_subtitle">Pick your preferred language. You can change it anytime in Settings.</string>
+    <string name="language_hero_title">Marhba · Bienvenue</string>
+    <string name="language_hero_subtitle">Welcome to Dukkan</string>
+    <string name="language_tip_rtl">Arabic switches the whole app to right-to-left.</string>
+    <string name="language_phone_language">Phone language</string>
+    <string name="language_name_arabic">Arabic</string>
+    <string name="language_name_french">French</string>
+    <string name="language_name_english">English</string>
+    <string name="onboarding_skip">Skip</string>
+    <string name="onboarding_shop_title">Everything you need, in one bag</string>
+    <string name="onboarding_shop_body">Fashion, tech, beauty and home picks from local stores and trusted brands.</string>
+    <string name="onboarding_delivery_title">Delivered in 30 minutes</string>
+    <string name="onboarding_delivery_body">Live tracking from the store to your door, anywhere in Grand Tunis.</string>
+    <string name="onboarding_pay_title">Pay your way, save more</string>
+    <string name="onboarding_pay_body">Cash on delivery or card. Coupons, flash deals and points help you spend less.</string>
+    <string name="onboarding_card_product">Pulse Max</string>
+    <string name="onboarding_card_discount" formatted="false">-13%</string>
+    <string name="onboarding_card_shoppers">+12,000</string>
+    <string name="onboarding_card_rating">4.9 · 38k reviews</string>
+    <string name="onboarding_card_rating_caption">Top rated in Tunis</string>
+    <string name="onboarding_card_courier">Karim is on the way</string>
+    <string name="onboarding_card_courier_caption">Scooter · 8 min away</string>
+    <string name="onboarding_card_eta_label">ARRIVING</string>
+    <string name="onboarding_card_eta_time">12:40</string>
+    <string name="onboarding_card_live">Live tracking</string>
+    <string name="onboarding_card_cash">Cash on delivery</string>
+    <string name="onboarding_card_coupon_caption">Coupon applied</string>
+    <string name="onboarding_card_coupon_discount" formatted="false">-15%</string>
+    <string name="onboarding_card_coupon_code">WELCOME15</string>
+    <string name="onboarding_card_points">+120 points on this order</string>
+    <string name="forgot_toast_title">Reset link sent</string>
+    <string name="all_set_title_no_name">You’re all set!</string>
 </resources>

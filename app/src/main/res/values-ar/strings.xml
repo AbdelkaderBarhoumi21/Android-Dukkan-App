@@ -6,10 +6,9 @@
     <!-- Common actions -->
     <string name="action_continue">متابعة</string>
     <string name="action_next">التالي</string>
-    <string name="action_get_started">ابدأ الآن</string>
+    <string name="action_get_started">ابدأ</string>
     <string name="action_log_in">تسجيل الدخول</string>
     <string name="action_change">تغيير</string>
-    <string name="action_resend">إعادة الإرسال</string>
     <string name="action_open_email_app">فتح تطبيق البريد</string>
     <string name="resend_prompt">لم يصلك؟</string>
     <string name="resend_in">إعادة الإرسال خلال %1$s</string>
@@ -27,20 +26,7 @@
     <string name="cd_decrease">إنقاص الكمية</string>
     <string name="cd_remove_from_cart">إزالة من السلة</string>
 
-    <!-- Language selection -->
-    <string name="language_selection_title">اختر اللغة</string>
-    <string name="language_selection_subtitle">اختر لغتك المفضلة أدناه. هذا يساعدنا على خدمتك بشكل أفضل.</string>
-    <string name="language_selection_you_selected">لقد اخترت</string>
-    <string name="language_selection_all_languages">جميع اللغات</string>
-    <string name="language_selection_search_hint">بحث</string>
 
-    <!-- Onboarding -->
-    <string name="onboarding_discover_title">اكتشف منتجاتنا</string>
-    <string name="onboarding_discover_subtitle">تصفح آلاف المنتجات، من الموضة إلى التقنية. اعثر على ما تحب بسهولة.</string>
-    <string name="onboarding_checkout_title">دفع سهل وسريع</string>
-    <string name="onboarding_checkout_subtitle">مدفوعات سلسة وتوصيل سريع. تسوّق بذكاء بدءًا من اليوم.</string>
-    <string name="onboarding_shopping_title">تسوق سهل وممتع</string>
-    <string name="onboarding_shopping_subtitle">ابدأ التسوق الآن واستمتع بعالم من الراحة!</string>
 
     <!-- Auth: shared fields, social and legal -->
     <string name="label_email">البريد الإلكتروني</string>
@@ -83,7 +69,6 @@
     <string name="login_no_account">جديد في دكّان؟</string>
 
     <!-- Sign up (Figma 02.3) -->
-    <string name="signup_step">%1$d/%2$d</string>
     <string name="signup_title">أنشئ حسابك</string>
     <string name="signup_subtitle">مجاني ولا يستغرق أكثر من دقيقة.</string>
     <string name="signup_accept_terms">أوافق على %1$s و%2$s</string>
@@ -98,12 +83,6 @@
     <string name="forgot_sent_body">تم إرسال الرابط إلى %1$s</string>
     <string name="forgot_sent_expiry">تنتهي صلاحيته خلال ساعة واحدة.</string>
 
-    <!-- Old forgot / reset password screens: delete after those screens are migrated -->
-    <string name="forgetpassword_title">هل نسيت كلمة المرور؟</string>
-    <string name="forgetpassword_subtitle">لا تقلق! أدخل بريدك الإلكتروني وسنرسل لك رابط إعادة التعيين.</string>
-    <string name="forgetpassword_send_reset_link">إرسال رابط إعادة التعيين</string>
-    <string name="forgetpassword_back_to_login">العودة لتسجيل الدخول</string>
-    <string name="signup_confirm_password_placeholder">تأكيد كلمة المرور</string>
 
     <!-- All set (Figma 02.5) -->
     <string name="all_set_title">كل شيء جاهز يا %1$s!</string>
@@ -163,4 +142,41 @@
     <string name="error_conflict">تم تعديل هذا في مكان آخر. يرجى التحديث والمحاولة مرة أخرى.</string>
     <string name="error_unknown">حدث خطأ ما. يرجى المحاولة مرة أخرى.</string>
     <string name="error_storage_unavailable">تعذّر الحفظ على هذا الجهاز. تحقق من مساحة التخزين وحاول مرة أخرى.</string>
+
+    <!-- Launch screens and auth (docs 14, 17) -->
+    <string name="step_count">%1$d/%2$d</string>
+    <string name="currency_tnd">د.ت</string>
+    <string name="language_title">اختر لغتك</string>
+    <string name="language_subtitle">اختر لغتك المفضلة. يمكنك تغييرها في أي وقت من الإعدادات.</string>
+    <string name="language_hero_title">Marhba · Bienvenue</string>
+    <string name="language_hero_subtitle">مرحبًا بك في دكّان</string>
+    <string name="language_tip_rtl">العربية تجعل التطبيق كله من اليمين إلى اليسار.</string>
+    <string name="language_phone_language">لغة الهاتف</string>
+    <string name="language_name_arabic">العربية</string>
+    <string name="language_name_french">الفرنسية</string>
+    <string name="language_name_english">الإنجليزية</string>
+    <string name="onboarding_skip">تخطي</string>
+    <string name="onboarding_shop_title">كل ما تحتاجه في حقيبة واحدة</string>
+    <string name="onboarding_shop_body">أزياء وتقنية وجمال ومنزل من متاجر محلية وعلامات موثوقة.</string>
+    <string name="onboarding_delivery_title">توصيل في 30 دقيقة</string>
+    <string name="onboarding_delivery_body">تتبع مباشر من المتجر إلى بابك، في أي مكان في تونس الكبرى.</string>
+    <string name="onboarding_pay_title">ادفع كما تريد ووفّر أكثر</string>
+    <string name="onboarding_pay_body">الدفع عند الاستلام أو بالبطاقة. القسائم والعروض السريعة والنقاط تساعدك على التوفير.</string>
+    <string name="onboarding_card_product">Pulse Max</string>
+    <string name="onboarding_card_discount" formatted="false">-13%</string>
+    <string name="onboarding_card_shoppers">+12,000</string>
+    <string name="onboarding_card_rating">4.9 · 38 ألف تقييم</string>
+    <string name="onboarding_card_rating_caption">الأعلى تقييمًا في تونس</string>
+    <string name="onboarding_card_courier">كريم في الطريق</string>
+    <string name="onboarding_card_courier_caption">دراجة · على بعد 8 دقائق</string>
+    <string name="onboarding_card_eta_label">يصل</string>
+    <string name="onboarding_card_eta_time">12:40</string>
+    <string name="onboarding_card_live">تتبع مباشر</string>
+    <string name="onboarding_card_cash">الدفع عند الاستلام</string>
+    <string name="onboarding_card_coupon_caption">تم تطبيق القسيمة</string>
+    <string name="onboarding_card_coupon_discount" formatted="false">-15%</string>
+    <string name="onboarding_card_coupon_code">WELCOME15</string>
+    <string name="onboarding_card_points">+120 نقطة على هذا الطلب</string>
+    <string name="forgot_toast_title">تم إرسال رابط إعادة التعيين</string>
+    <string name="all_set_title_no_name">كل شيء جاهز!</string>
 </resources>
