@@ -7,7 +7,7 @@
 - `core/common/components/buttons/AppSocialButton.kt`
 - `core/common/components/buttons/AppIconButton.kt`
 
-**Replaces:** `core/common/components/buttons/AppPrimaryButton.kt`, `core/common/components/buttons/AppTextButton.kt`, `features/auth/presentation/components/authoptions/AuthButton.kt`. Delete them at the end of [14_auth_screens_refactor.md](14_auth_screens_refactor.md), once no screen uses them.
+**Replaces:** `core/common/components/buttons/AppPrimaryButton.kt`, `core/common/components/buttons/AppTextButton.kt`, `features/auth/presentation/components/authoptions/AuthButton.kt`. They are deleted (docs 14 §12 and 17 §8): no screen uses them any more.
 
 **Needs first:** docs 00–09. You use `AppTheme.colors`, `AppTheme.gradients`, `AppTheme.shadows`, `Modifier.appShadow`, `AppDimens`, `AppPillShape` and `AppIcons` from `core.theme`.
 

@@ -214,16 +214,12 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.semantics.error
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.VisualTransformation
-import com.example.dukkanapp.core.utils.constants.AppIcons
 import com.example.dukkanapp.core.theme.AppDimens
 import com.example.dukkanapp.core.theme.AppPillShape
 import com.example.dukkanapp.core.theme.AppTheme
-
-/** Figma: "fully rounded like buttons" (radius/full). */
-private val FieldShape = AppPillShape
+import com.example.dukkanapp.core.utils.constants.AppIcons
 
 @Composable
 fun AppTextField(
@@ -250,24 +246,26 @@ fun AppTextField(
     val ringColor = AppTheme.colors.brandRing.copy(alpha = 0.7f)
     val textStyles = AppTheme.textStyles
 
-    Column(modifier = modifier.fillMaxWidth()) {
+    Column(
+        modifier = modifier.fillMaxWidth()
+    ) {
         if (label != null) {
             Text(
                 text = label,
                 style = MaterialTheme.typography.labelMedium,
-                color = fieldColors.label,
+                color = fieldColors.label
             )
             Spacer(Modifier.height(AppDimens.space8))
         }
-
+        // Focus ring drawn OUTSIDE the box: no layout shift when focus changes.
+        // The box is a pill, so the ring is a pill too: radius = half the ring height.
+        // TalkBack reads "Error: <helper>" on the field itself.
         BasicTextField(
             value = value,
             onValueChange = onValueChange,
             modifier = Modifier
                 .fillMaxWidth()
-                .height(AppDimens.controlLg)
-                // Focus ring drawn OUTSIDE the box: no layout shift when focus changes.
-                // The box is a pill, so the ring is a pill too: radius = half the ring height.
+                .height(AppDimens.input)
                 .drawBehind {
                     if (fieldColors.showRing) {
                         val ring = AppDimens.focusRing.toPx()
@@ -280,15 +278,14 @@ fun AppTextField(
                         )
                     }
                 }
-                .background(fieldColors.fill, FieldShape)
+                .background(fieldColors.fill, AppPillShape)
                 .then(
                     if (fieldColors.border != null) {
-                        Modifier.border(AppDimens.strokeFocus, fieldColors.border, FieldShape)
+                        Modifier.border(AppDimens.strokeFocus, fieldColors.border, AppPillShape)
                     } else {
                         Modifier
                     }
                 )
-                // TalkBack reads "Error: <helper>" on the field itself.
                 .semantics {
                     if (status == AppFieldStatus.Error && helperText != null) error(helperText)
                 },
@@ -304,18 +301,20 @@ fun AppTextField(
             decorationBox = { innerTextField ->
                 Row(
                     modifier = Modifier.padding(start = AppDimens.space20, end = AppDimens.space12),
-                    verticalAlignment = Alignment.CenterVertically,
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
                     if (leadingIcon != null) {
                         Icon(
                             painter = leadingIcon,
                             contentDescription = null,
                             tint = fieldColors.leadingIcon,
-                            modifier = Modifier.size(AppDimens.icon),
+                            modifier = Modifier.size(AppDimens.icon)
                         )
                         Spacer(Modifier.width(AppDimens.space8))
                     }
-                    Box(modifier = Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
+                    Box(
+                        modifier = Modifier.weight(1f), contentAlignment = Alignment.CenterStart
+                    ) {
                         if (value.isEmpty() && placeholder != null) {
                             Text(
                                 text = placeholder,
@@ -328,12 +327,13 @@ fun AppTextField(
                     }
                     trailingIcon?.invoke()
                 }
-            },
+            }
         )
 
         if (helperText != null) {
             Spacer(Modifier.height(AppDimens.space4))
-            AppFieldHelper(text = helperText, status = status, color = fieldColors.helper)
+            AppFieldHelper(text = helperText, status = status, fieldColors.helper)
+
         }
     }
 }
@@ -343,7 +343,7 @@ private fun AppFieldHelper(text: String, status: AppFieldStatus, color: Color) {
     Row(
         modifier = Modifier.padding(start = AppDimens.space2),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(AppDimens.space4),
+        horizontalArrangement = Arrangement.spacedBy(AppDimens.space4)
     ) {
         val icon = when (status) {
             AppFieldStatus.Error -> AppIcons.CircleAlert
@@ -355,10 +355,13 @@ private fun AppFieldHelper(text: String, status: AppFieldStatus, color: Color) {
                 painter = painterResource(icon),
                 contentDescription = null,
                 tint = color,
-                modifier = Modifier.size(AppDimens.iconXs),
+                modifier = Modifier.size(AppDimens.iconXs)
             )
         }
-        Text(text = text, style = AppTheme.textStyles.helper, color = color)
+        Text(
+            text = text,
+            style = AppTheme.textStyles.helper, color = color
+        )
     }
 }
 ```
@@ -449,6 +452,7 @@ En résumé
 ```kotlin
 package com.example.dukkanapp.core.common.components.textfield
 
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Icon
@@ -465,11 +469,12 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
-import androidx.compose.foundation.layout.size
 import com.example.dukkanapp.R
+import com.example.dukkanapp.core.common.components.textfield.AppFieldStatus
+import com.example.dukkanapp.core.common.components.textfield.AppTextField
 import com.example.dukkanapp.core.theme.AppDimens
-import com.example.dukkanapp.core.utils.constants.AppIcons
 import com.example.dukkanapp.core.theme.AppTheme
+import com.example.dukkanapp.core.utils.constants.AppIcons
 
 @Composable
 fun AppPasswordTextField(
@@ -482,11 +487,10 @@ fun AppPasswordTextField(
     status: AppFieldStatus = AppFieldStatus.Default,
     enabled: Boolean = true,
     imeAction: ImeAction = ImeAction.Done,
-    keyboardActions: KeyboardActions = KeyboardActions.Default,
+    keyboardActions: KeyboardActions = KeyboardActions.Default
 ) {
     // UI-only state: survives rotation, never goes to the ViewModel.
     var isVisible by rememberSaveable { mutableStateOf(false) }
-
     AppTextField(
         value = value,
         onValueChange = onValueChange,
@@ -497,21 +501,28 @@ fun AppPasswordTextField(
         helperText = helperText,
         status = status,
         enabled = enabled,
-        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, imeAction = imeAction),
+        keyboardOptions = KeyboardOptions(
+            keyboardType = KeyboardType.Password,
+            imeAction = imeAction
+        ),
         keyboardActions = keyboardActions,
         visualTransformation = if (isVisible) VisualTransformation.None else PasswordVisualTransformation(),
         trailingIcon = {
-            IconButton(onClick = { isVisible = !isVisible }) {
+            IconButton(
+                onClick = {
+                    isVisible = !isVisible
+                }
+            ) {
                 Icon(
-                    painter = painterResource(if (isVisible) AppIcons.EyeOff else AppIcons.Eye),
+                    painter = painterResource(if (isVisible) AppIcons.Eye else AppIcons.Eye),
                     contentDescription = stringResource(
                         if (isVisible) R.string.cd_hide_password else R.string.cd_show_password
                     ),
                     tint = AppTheme.colors.textTertiary,
-                    modifier = Modifier.size(AppDimens.icon),
+                    modifier = Modifier.size(AppDimens.icon)
                 )
             }
-        },
+        }
     )
 }
 ```
@@ -564,40 +575,51 @@ enum class PasswordStrength(val segments: Int, @StringRes val labelRes: Int) {
     }
 }
 
+
 @Composable
-fun AppPasswordStrength(password: String, modifier: Modifier = Modifier) {
+fun AppPasswordStrength(
+    password: String, modifier: Modifier = Modifier
+) {
     if (password.isEmpty()) return
     val strength = PasswordStrength.of(password)
     val colors = AppTheme.colors
     val activeColor by animateColorAsState(
         targetValue = when (strength) {
             PasswordStrength.Weak -> colors.error
-            PasswordStrength.Fair -> colors.warning
-            PasswordStrength.Good, PasswordStrength.Strong -> colors.success
+            PasswordStrength.Good -> colors.warning
+            PasswordStrength.Fair, PasswordStrength.Strong -> colors.success
         },
-        label = "strengthColor",
+        label = "strengthColor"
     )
 
-    Column(modifier = modifier.fillMaxWidth()) {
-        Row(horizontalArrangement = Arrangement.spacedBy(AppDimens.space4)) {
-            repeat(PasswordStrength.entries.size) { index ->
+    Column(
+        modifier = modifier.fillMaxWidth()
+    ) {
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(AppDimens.space4)
+        ) {
+            repeat(
+                PasswordStrength.entries.size
+            ) { index ->
                 Box(
                     modifier = Modifier
                         .weight(1f)
                         .height(AppDimens.progressTrack)
                         .background(
-                            color = if (index < strength.segments) activeColor else colors.border,
-                            shape = AppPillShape,
-                        ),
+                            if (index < strength.segments) activeColor else colors.border,
+                            shape = AppPillShape
+                        )
                 )
             }
+            Text(
+                text = stringResource(
+                    R.string.password_strength_format, stringResource(strength.labelRes),
+                ),
+                style = AppTheme.textStyles.helper,
+                color = activeColor,
+                modifier = Modifier.padding(top = AppDimens.space8)
+            )
         }
-        Text(
-            text = stringResource(R.string.password_strength_format, stringResource(strength.labelRes)),
-            style = AppTheme.textStyles.helper,
-            color = activeColor,
-            modifier = Modifier.padding(top = AppDimens.space8),
-        )
     }
 }
 ```
@@ -634,11 +656,11 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.input.ImeAction
 import com.example.dukkanapp.core.common.components.buttons.AppIconButton
 import com.example.dukkanapp.core.common.components.buttons.AppIconButtonVariant
-import com.example.dukkanapp.core.utils.constants.AppIcons
 import com.example.dukkanapp.core.theme.AppDimens
 import com.example.dukkanapp.core.theme.AppPillShape
 import com.example.dukkanapp.core.theme.AppTheme
 import com.example.dukkanapp.core.theme.appShadow
+import com.example.dukkanapp.core.utils.constants.AppIcons
 
 enum class AppSearchBarVariant { Elevated, Field }
 
@@ -656,22 +678,33 @@ fun AppSearchBar(
     val colors = AppTheme.colors
     val shape = AppPillShape
     val isElevated = variant == AppSearchBarVariant.Elevated
-    val textStyle = MaterialTheme.typography.bodyMedium.copy(color = colors.textPrimary)
+    val textStyle = MaterialTheme.typography.bodyMedium.copy(
+        color = colors.textPrimary
+    )
 
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .height(if (isElevated) AppDimens.input else AppDimens.searchField)
-            .then(if (isElevated) Modifier.appShadow(AppTheme.shadows.float, shape) else Modifier)
-            .background(if (isElevated) colors.card else colors.field, shape)
-            .padding(start = AppDimens.space20, end = AppDimens.space8),
-        verticalAlignment = Alignment.CenterVertically,
+            .height(
+                if (isElevated) AppDimens.input else AppDimens.searchField
+            )
+            .then(
+                if (isElevated) Modifier.appShadow(AppTheme.shadows.float, shape) else Modifier
+            )
+            .background(
+                if (isElevated) colors.card else colors.field,
+                shape,
+            )
+            .padding(
+                start = AppDimens.space20, end = AppDimens.space8
+            ),
+        verticalAlignment = Alignment.CenterVertically
     ) {
         Icon(
             painter = painterResource(AppIcons.Search),
             contentDescription = null,
             tint = colors.textTertiary,
-            modifier = Modifier.size(AppDimens.iconMd), // Figma: 18 in both variants
+            modifier = Modifier.size(AppDimens.iconMd) // Figma: 18 in both variants
         )
         Spacer(Modifier.width(AppDimens.space8))
         BasicTextField(
@@ -681,16 +714,26 @@ fun AppSearchBar(
             singleLine = true,
             textStyle = textStyle,
             cursorBrush = SolidColor(colors.brand),
-            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+            keyboardOptions = KeyboardOptions(
+                imeAction = ImeAction.Search
+            ),
             keyboardActions = KeyboardActions(onSearch = { onSearch() }),
-            decorationBox = { inner ->
-                Box(contentAlignment = Alignment.CenterStart) {
+            decorationBox = { basicTextField ->
+                Box(
+                    contentAlignment = Alignment.CenterStart
+                ) {
                     if (query.isEmpty()) {
-                        Text(placeholder, style = textStyle.copy(color = colors.textTertiary), maxLines = 1)
+                        Text(
+                            text = placeholder, style = textStyle.copy(
+                                color = colors.textTertiary,
+
+                                ),
+                            maxLines = 1
+                        )
                     }
-                    inner()
+                    basicTextField()
                 }
-            },
+            }
         )
         if (onFilterClick != null) {
             AppIconButton(
@@ -698,7 +741,7 @@ fun AppSearchBar(
                 contentDescription = filterContentDescription,
                 onClick = onFilterClick,
                 variant = AppIconButtonVariant.Brand,
-                size = AppDimens.iconButtonSm, // Figma home header: 36 brand circle
+                size = AppDimens.iconButtonSm
             )
         }
     }
@@ -764,15 +807,25 @@ fun AppOtpField(
                             isCurrent -> colors.brand
                             else -> colors.border
                         }
+
                         Box(
                             modifier = Modifier
-                                .size(width = AppDimens.otpBoxWidth, height = AppDimens.otpBoxHeight)
+                                .size(
+                                    width = AppDimens.otpBoxWidth, height = AppDimens.otpBoxHeight
+                                )
                                 .background(colors.card, shape)
-                                .border(AppDimens.strokeFocus, borderColor, shape),
-                            contentAlignment = Alignment.Center,
+                                .border(
+                                    width = AppDimens.strokeFocus,
+                                    color = borderColor,
+                                    shape = shape
+                                ),
+                            contentAlignment = Alignment.Center
                         ) {
-                            Text(text = code.getOrNull(index)?.toString() ?: "", style = digitStyle)
+                            Text(
+                                text = code.getOrNull(index)?.toString() ?: "", style = digitStyle
+                            )
                         }
+
                     }
                 }
             },
