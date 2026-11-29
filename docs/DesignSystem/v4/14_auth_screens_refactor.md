@@ -1,68 +1,87 @@
-# 14: Refactor the auth screens to the Figma design
+# 14: Auth screens (Figma 02 · Sign in & sign up, 02b · Email verification)
 
-This doc rebuilds **Welcome (AuthOptions)**, **Log in**, **Sign up** and **Email verification** (Figma 02.6 / 02.7) with full code, and gives the layout and changes for **Forgot password** and **All set**.
+This doc rebuilds the **presentation layer** of the auth flow exactly as Figma draws it:
 
-All auth titles are **24 ExtraBold** (`headlineLarge`) in Figma now, and all fields are **pills** (doc 11). For RTL, the reference screen is Figma `13.4 · Log in · Arabic (RTL)`; for dark mode, `13.2 · Log in · dark`.
+```
+02.1 Welcome ──► 02.2 Log in ──► 02.4 Forgot password
+      │                │
+      └──► 02.3 Sign up (1/2) ──► 02.6 / 02.7 Verify email (2/2) ──► 02.5 All set ──► Home
+```
 
-It changes only the **presentation layer** plus a few validation additions. The Firebase wiring stays exactly as in [auth_feature_implementation_guide.md](../../auth/auth_feature_implementation_guide.md). Where this doc changes a use-case signature (full name, marketing opt-in), it says which files to touch.
+Every file here is complete and compiles: the code blocks are copied from the project. **Firebase is not wired yet**: each ViewModel has a `// TODO(firebase): …` line where the auth guide's use case goes ([auth_feature_implementation_guide.md](../../auth/auth_feature_implementation_guide.md)). Until then the screens behave as if every call succeeded, so you can run and click through the whole flow.
 
-**Before you start:** docs 00–09 (tokens and theme) build, and docs 10, 11, 12 (12.1, 12.9, 12.12) and 13 are typed.
+**Before you start:** docs 02–13, 16 and 17 §3 (shared components) are typed.
 
 ---
 
 ## Contents
 
-- [0. Decisions](#0-decisions-to-confirm-before-typing)
-- [1. Refactor order](#1-refactor-order)
-- [2. Shared auth pieces](#2-shared-auth-pieces)
-- [3. Welcome](#3-welcome-figma-021-our-authoptionsscreen)
-- [4. Log in](#4-log-in-figma-022)
-- [5. Sign up](#5-sign-up-figma-023)
-- [6. Forgot password](#6-forgot-password-figma-024)
-- [7. Email verification](#7-email-verification-figma-026--027-sign-up-step-22)
-- [8. All set](#8-all-set-figma-025-new-screen)
-- [9. Strings](#9-strings)
-- [10. Delete the old code](#10-delete-the-old-code-last-step)
+- [0. Decisions](#0-decisions)
+- [1. Order](#1-order)
+- [2. Shared pieces](#2-shared-pieces)
+- [3. Welcome (02.1)](#3-welcome-021)
+- [4. Log in (02.2)](#4-log-in-022)
+- [5. Sign up (02.3)](#5-sign-up-023)
+- [6. Forgot password (02.4)](#6-forgot-password-024)
+- [7. Verify email (02.6 / 02.7)](#7-verify-email-026--027)
+- [8. All set (02.5)](#8-all-set-025)
+- [9. Navigation](#9-navigation)
+- [10. Auth data placeholder](#10-auth-data-placeholder)
+- [11. Strings](#11-strings)
+- [12. Delete the old code](#12-delete-the-old-code)
 - [Check](#check)
 
 ---
 
-## 0. Decisions to confirm before typing
+## 0. Decisions
 
-| # | Figma says | Current code / auth guide | Recommendation |
+| # | Figma / design system | Old code | Now |
 |---|---|---|---|
-| 1 | Welcome offers **Google + Facebook** + email | **Google + Apple** + email | **Decided: follow Figma, Google + Facebook.** Apple is dropped (delete `ic_apple.xml` and the Apple strings). Both social logins stay **TODO** (as in the auth guide). Facebook needs a Meta developer app and the Facebook SDK. |
-| 2 | Sign up has **no Confirm password** field. It shows an eye toggle plus a strength meter | `confirmPassword` + `validateConfirmPassword` | Follow Figma. The eye toggle removes typos, and fewer fields means more sign-ups. Delete the confirm-password state, intent and validator (listed in §5). |
-| 3 | Sign up has **no "Keep me logged in"** | `SignUpUiState.rememberMe` | New accounts are remembered (`rememberMe = true` sent to the use case). Only Log in shows the checkbox. |
-| 4 | Sign up adds **Full name**, **Terms (required)** and **"Send me deals by email"** | not present | Add them. The full name becomes `displayName` (Auth profile and `users/{uid}`). The opt-in becomes `users/{uid}.marketingNotificationsEnabled`. |
-| 5 | Sign up shows **"1/2"** | the flow is Sign up, then Email verification | Step 1 = Sign up, step 2 = Email verification. After verification, show **All set** once, then Home. |
+| 1 | Welcome offers **Google + Facebook** + email | Google + Apple | Google + Facebook (both `TODO(social-login)`) |
+| 2 | Sign up has no "Confirm password", it has an eye toggle + strength meter | `confirmPassword` | Removed |
+| 3 | "Keep me logged in" only on Log in | also on Sign up | Sign up always remembers the new account |
+| 4 | Sign up adds **Full name**, **Terms (required)**, **"Send me deals by email"** | missing | Added (validators already in `AuthFormValidator`) |
+| 5 | Sign up is step **1/2**, verification **2/2**, then **All set** once | — | `AppStepIndicator`, All set route |
+| 6 | **Feedback is a toast** (02.4 "Reset link sent"); a state that stays is an **inline alert** (02.7 "Your email isn't verified yet", DS 4.4 `Inline alert`) | `AppMessageBanner` under the form | Server errors and confirmations are **toasts** (doc 12.11). Field errors stay **under the field**. 02.7 uses `AppInlineAlert(Error)` (doc 12.12b). The "Check your inbox" / "Can't find it?" cards are `AppNoticeCard`. `AppMessageBanner` is deleted. |
+| 7 | No "Reset password" screen: Firebase's reset link opens Firebase's own page | `ResetPasswordScreen` | Deleted. Forgot password ends at "Open email app". |
+| 8 | Verify email shows the address on a "Sent to" card | read from `GetCurrentUserUseCase` (not written yet) | Passed in the route from Sign up (`TODO(firebase)` to read it from the user later) |
 
-The code below follows the recommendations. If you choose otherwise, only the parts marked **(Decision n)** change.
+**Where does feedback go?** One rule for the whole app:
 
----
-
-## 1. Refactor order
-
-1. **Assets:** add the Lucide icons you need as vector drawables:
-   - `mail`, `lock`, `eye`, `eye-off`, `arrow-left`, `arrow-right`, `check`, `circle-check`, `circle-alert`, `info`, `x`, `user-round`, `user-plus`
-   - `clock`, `banknote`, `refresh-cw`, `gift`, `map-pin`, `search`, `sliders-horizontal`, `plus`, `minus`, `star`, `chevron-right`
-
-   Register them in `AppIcons` (`core.utils.constants`, doc 08), which already exposes `EyeOff`, `Google` and `Facebook` as `@DrawableRes Int` ids. The Dukkan mark comes from `AppLogoMark` (doc 09).
-2. **Components:** type doc 10 → 11 → 12 (12.1, 12.9, 12.12) → 13.
-3. **Shared auth bits (§2):** `AuthFormColumn`, `legalText`, `AppLinks`.
-4. **Screens, one per commit, building after each:**
-   1. Welcome (§3)
-   2. Log in (§4)
-   3. Sign up (§5)
-   4. Forgot password (§6)
-   5. Email verification (§7, full code)
-   6. All set (§8)
-5. **Strings (§9):** add or update them in `values`, `values-ar` and `values-fr` together.
-6. **Delete old code (§10)**, but only after the grep in §10 returns nothing.
+| Kind | Example | Shows as |
+|---|---|---|
+| A field is wrong | "Enter a valid email" | helper text under that field (`AppTextField(status = Error)`) |
+| Something happened / failed on the server | "Reset link sent", "Wrong password", "No internet" | **toast** (`AppToastHost`, sent by the ViewModel as `ShowToast(AppToastMessage)`) |
+| A problem with the screen's state, that stays until closed | "Your email isn't verified yet" | **inline alert** (`AppInlineAlert`) |
+| Information about the screen, that stays | "Check your inbox", "Can't find it?" | **notice card** (`AppNoticeCard`) |
 
 ---
 
-## 2. Shared auth pieces
+## 1. Order
+
+1. Icons: `mail-check` and `mail-open` (doc 09, they're not on the Figma sheet). Everything else is already there.
+2. Shared pieces (§2). Build.
+3. Strings (§11). Build.
+4. Screens in flow order: Welcome, Log in, Sign up, Verify email, All set, Forgot password. Build after each.
+5. Navigation (§9) and the auth data placeholder (§10). Build and run the whole flow.
+6. Delete the old code (§12).
+
+---
+
+## 2. Shared pieces
+
+| File | Folder | Why there |
+|---|---|---|
+| `AppLinks` | `core/utils/constants` | URLs, not UI |
+| `AppToastMessage` | `core/common/components/feedback` | every ViewModel that shows a toast |
+| `AppNoticeCard` | `core/common/components/feedback` | inline success / info cards everywhere |
+| `AppInlineAlert` | `core/common/components/feedback` | DS 4.4 inline alert (doc 12.12b) |
+| `AppOrDivider` | `core/common/components/dividers` | "or" between buttons (auth now, checkout later) |
+| `AppStepIndicator` | `core/common/components/display` | any multi-step flow |
+| `AppIconTile` (changed) | `core/common/components/display` | gradient tiles |
+| `AppPromptLink` | `core/common/components/buttons` | doc 17 §3.6 |
+| `openEmailApp()` | `core/utils/extension` | two screens open the mail app |
+| `AuthFormColumn`, `legalText`, `AuthHeader`, `ResendPrompt` | `features/auth/presentation/components/common` | auth only |
 
 ### `core/utils/constants/AppLinks.kt`
 
@@ -76,9 +95,353 @@ object AppLinks {
 }
 ```
 
-### `features/auth/presentation/components/common/AuthFormColumn.kt`
+### `feedback/AppToastMessage.kt`
 
-Every auth screen needs the same layout: **scrollable** (small phones, large fonts, keyboard open), yet with the footer **pinned to the bottom** when there is room. The trick: give the scrolling column a *minimum* height equal to the viewport. `Spacer(Modifier.weight(1f))` then fills the free space, and when the content is taller, it simply scrolls.
+The ViewModel can't hold a `Context`, so it can't build strings. It sends `AppUiText`; the screen turns it into text when it shows the toast.
+
+```kotlin
+package com.example.dukkanapp.core.common.components.feedback
+
+import android.content.Context
+import com.example.dukkanapp.core.common.text.AppUiText
+import com.example.dukkanapp.core.error.AppFailure
+import com.example.dukkanapp.core.error.ui.toUiText
+import com.example.dukkanapp.core.common.text.asString
+
+/**
+ * What a ViewModel sends to show a toast. It holds [AppUiText], not strings, so the ViewModel
+ * never needs a Context; the screen turns it into [AppToastData] with [toToastData].
+ */
+data class AppToastMessage(
+    val title: AppUiText,
+    val type: AppToastType,
+    val subtitle: AppUiText? = null,
+)
+
+fun AppToastMessage.toToastData(context: Context): AppToastData = AppToastData(
+    title = title.asString(context),
+    type = type,
+    subtitle = subtitle?.asString(context),
+)
+
+/** Shortcut for `toastState.show(message.toToastData(context))`. */
+fun AppToastState.show(message: AppToastMessage, context: Context) = show(message.toToastData(context))
+
+/** Any failure from a repository becomes an Error toast with its user-facing message. */
+fun AppFailure.toToastMessage(): AppToastMessage = AppToastMessage(title = toUiText(), type = AppToastType.Error)
+```
+
+How a screen uses it (the same five lines in every auth screen):
+
+```kotlin
+val toastState = rememberAppToastState()
+val context = LocalContext.current
+AppCollectEffect(viewModel.effect) { effect ->
+    when (effect) {
+        is LoginEffect.ShowToast -> toastState.show(effect.message, context)
+        // … navigation effects …
+    }
+}
+LoginScreenContent(state, viewModel::onIntent, toastState) // → AppScaffold(toastState = toastState)
+```
+
+### `AppToastHost` / `AppScaffold`: bottom offset
+
+The bottom placement used to always leave room for the bottom nav (`navBar + space12`). Auth screens have no nav bar, so the offset is now a parameter. In `AppToastHost` add the parameter and use it:
+
+```kotlin
+fun AppToastHost(
+    state: AppToastState,
+    modifier: Modifier = Modifier,
+    placement: AppToastPlacement = AppToastPlacement.Top,
+    bottomOffset: Dp = AppDimens.navBar + AppDimens.space12,
+) {
+    // …
+                        Modifier
+                            .navigationBarsPadding()
+                            .imePadding()
+                            .padding(bottom = bottomOffset)
+```
+
+In `AppScaffold` add `toastBottomOffset: Dp = AppDimens.space12` and pass it on: `AppToastHost(state = it, placement = toastPlacement, bottomOffset = toastBottomOffset)`.
+
+### `feedback/AppNoticeCard.kt`
+
+```kotlin
+package com.example.dukkanapp.core.common.components.feedback
+
+import androidx.annotation.DrawableRes
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Icon
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.tooling.preview.Preview
+import com.example.dukkanapp.core.theme.AppDimens
+import com.example.dukkanapp.core.theme.AppTheme
+import com.example.dukkanapp.core.theme.appShadow
+import com.example.dukkanapp.core.utils.constants.AppIcons
+
+/**
+ * Inline card that explains the state of the screen (it stays; a toast goes away):
+ * - [Success]: `status/success-soft`, `radius/lg`, everything in `status/success-text`
+ *   (Figma 02.4 "Check your inbox").
+ * - [Neutral]: white card with `Elevation/Card`, `radius/card`, icon in `brand`
+ *   (Figma 02.7 "Can't find it?").
+ *
+ * Errors are never shown here: they go to a toast (doc 12.11).
+ */
+enum class AppNoticeTone { Success, Neutral }
+
+@Composable
+fun AppNoticeCard(
+    title: String,
+    @DrawableRes icon: Int,
+    modifier: Modifier = Modifier,
+    tone: AppNoticeTone = AppNoticeTone.Neutral,
+    lines: List<String> = emptyList(),
+) {
+    val c = AppTheme.colors
+    val isSuccess = tone == AppNoticeTone.Success
+    val shape: Shape = RoundedCornerShape(if (isSuccess) AppDimens.radiusLg else AppDimens.radiusCard)
+    val titleColor: Color = if (isSuccess) c.successText else c.textPrimary
+    val bodyColor: Color = if (isSuccess) c.successText else c.textSecondary
+    val iconColor: Color = if (isSuccess) c.success else c.brand
+
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .then(if (isSuccess) Modifier else Modifier.appShadow(AppTheme.shadows.card, shape))
+            .background(if (isSuccess) c.successSoft else c.card, shape)
+            .semantics { liveRegion = LiveRegionMode.Polite }
+            .padding(AppDimens.space16),
+        horizontalArrangement = Arrangement.spacedBy(AppDimens.space12),
+        verticalAlignment = Alignment.Top,
+    ) {
+        Icon(
+            painter = painterResource(icon),
+            contentDescription = null,
+            tint = iconColor,
+            modifier = Modifier
+                .padding(top = AppDimens.space2)
+                .size(AppDimens.iconSm),
+        )
+        Column(verticalArrangement = Arrangement.spacedBy(AppDimens.space2)) {
+            Text(title, style = AppTheme.textStyles.bodyStrong, color = titleColor)
+            lines.forEach { line ->
+                Text(line, style = AppTheme.textStyles.supporting, color = bodyColor)
+            }
+        }
+    }
+}
+
+@Preview
+@Composable
+private fun AppNoticeCardPreview() {
+    AppTheme {
+        Column(Modifier.padding(AppDimens.space16), verticalArrangement = Arrangement.spacedBy(AppDimens.space12)) {
+            AppNoticeCard(
+                title = "Check your inbox",
+                icon = AppIcons.Mail,
+                tone = AppNoticeTone.Success,
+                lines = listOf("Link sent to amira@gmail.com", "It expires in 1 hour."),
+            )
+            AppNoticeCard(
+                title = "Can't find it?",
+                icon = AppIcons.Info,
+                lines = listOf("Check Spam or Promotions.", "Links expire after 24 hours."),
+            )
+        }
+    }
+}
+```
+
+### `dividers/AppOrDivider.kt`
+
+Figma's divider has hairlines on both sides ("Divider", `border/default`) and the text in `helper` `textTertiary`.
+
+```kotlin
+package com.example.dukkanapp.core.common.components.dividers
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.tooling.preview.Preview
+import com.example.dukkanapp.core.theme.AppDimens
+import com.example.dukkanapp.core.theme.AppTheme
+
+/** Figma `Divider`: hairlines in `border/default` with "or" / "or continue with" in `helper` `text/tertiary`. */
+@Composable
+fun AppOrDivider(
+    text: String,
+    modifier: Modifier = Modifier,
+) {
+    Row(
+        modifier = modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(AppDimens.space12),
+    ) {
+        HorizontalDivider(Modifier.weight(1f), thickness = AppDimens.strokeHairline, color = AppTheme.colors.border)
+        Text(text = text, style = AppTheme.textStyles.helper, color = AppTheme.colors.textTertiary)
+        HorizontalDivider(Modifier.weight(1f), thickness = AppDimens.strokeHairline, color = AppTheme.colors.border)
+    }
+}
+
+@Preview(showBackground = true)
+@Composable
+private fun AppOrDividerPreview() {
+    AppTheme { AppOrDivider("or continue with") }
+}
+```
+
+### `display/AppStepIndicator.kt`
+
+```kotlin
+package com.example.dukkanapp.core.common.components.display
+
+import androidx.compose.foundation.layout.RowScope
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import com.example.dukkanapp.R
+import com.example.dukkanapp.core.theme.AppTheme
+
+/**
+ * "Step x of y" in a top bar (Figma 02.3 "1/2", 02.6 "2/2"): a progress track that fills the row,
+ * then the count in `labelMedium` `text/secondary`. Call it from `AppScaffold(topBarActions = { … })`.
+ */
+@Composable
+fun RowScope.AppStepIndicator(step: Int, totalSteps: Int) {
+    AppProgressBar(
+        progress = step.toFloat() / totalSteps,
+        modifier = Modifier.weight(1f),
+    )
+    Text(
+        text = stringResource(R.string.step_count, step, totalSteps),
+        style = MaterialTheme.typography.labelMedium,
+        color = AppTheme.colors.textSecondary,
+    )
+}
+```
+
+### `display/AppIconTile.kt` (changed: accepts a gradient)
+
+```kotlin
+package com.example.dukkanapp.core.common.components.display
+
+import androidx.annotation.DrawableRes
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Icon
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.Dp
+import com.example.dukkanapp.core.theme.AppDimens
+import com.example.dukkanapp.core.theme.AppTheme
+import com.example.dukkanapp.core.utils.constants.AppIcons
+
+/**
+ * A decorative tile holding one icon. The text next to it carries the meaning.
+ * Pass [container] as a gradient for the brand tiles (auth headers, gift tile) or a solid colour.
+ */
+@Composable
+fun AppIconTile(
+    @DrawableRes icon: Int,
+    modifier: Modifier = Modifier,
+    size: Dp = AppDimens.infoTile,
+    iconSize: Dp = AppDimens.iconMd,
+    radius: Dp = AppDimens.radiusFull,
+    container: Brush = SolidColor(AppTheme.colors.card),
+    iconColor: Color = AppTheme.colors.brand,
+) {
+    Box(
+        modifier = modifier
+            .size(size)
+            .background(container, RoundedCornerShape(radius)),
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(
+            painter = painterResource(icon),
+            contentDescription = null,
+            tint = iconColor,
+            modifier = Modifier.size(iconSize),
+        )
+    }
+}
+
+@Preview
+@Composable
+private fun AppIconTilePreview() {
+    AppTheme {
+        AppIconTile(
+            icon = AppIcons.UserPlus,
+            size = AppDimens.logoMark,
+            iconSize = AppDimens.icon,
+            radius = AppDimens.radiusMd,
+            container = AppTheme.gradients.brand,
+            iconColor = AppTheme.colors.onBrand,
+        )
+    }
+}
+```
+
+### `core/utils/extension/ContextExtension.kt`
+
+```kotlin
+package com.example.dukkanapp.core.utils.extension
+
+import android.content.ActivityNotFoundException
+import android.content.Context
+import android.content.Intent
+
+/**
+ * Opens the user's mail app on its inbox (not a "compose" screen).
+ * Returns false when the device has no mail app, so the caller can say so instead of crashing.
+ */
+fun Context.openEmailApp(): Boolean {
+    val intent = Intent.makeMainSelectorActivity(Intent.ACTION_MAIN, Intent.CATEGORY_APP_EMAIL)
+        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+    return try {
+        startActivity(intent)
+        true
+    } catch (_: ActivityNotFoundException) {
+        false
+    }
+}
+```
+
+### `common/AuthFormColumn.kt`
+
+Every auth screen scrolls (small phones, big fonts, keyboard) **and** keeps its footer at the bottom when there is room. The trick is a minimum height equal to the viewport: `Spacer(Modifier.weight(1f))` then takes the free space, and when the content is taller the column simply scrolls. `BoxWithConstraints` sits outside the scroll so `maxHeight` is the real screen height.
 
 ```kotlin
 package com.example.dukkanapp.features.auth.presentation.components.common
@@ -110,25 +473,29 @@ fun AuthFormColumn(
         modifier = modifier
             .fillMaxSize()
             .padding(padding)
-            .clearFocusOnTap(),
+            .clearFocusOnTap()
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
                 .verticalScroll(rememberScrollState())
                 .heightIn(min = maxHeight)
-                .padding(horizontal = AppDimens.screenPadding)
-                .padding(bottom = AppDimens.space16),
+                .padding(
+                    horizontal = AppDimens.screenPadding
+                )
+                .padding(
+                    bottom = AppDimens.space16
+                ),
             horizontalAlignment = horizontalAlignment,
-            content = content,
+            content = content
         )
     }
 }
 ```
 
-### `features/auth/presentation/components/common/LegalText.kt`
+### `common/LegalText.kt`
 
-"By continuing you accept the **Terms** and **Privacy Policy**" and "I agree to the **Terms** and **Privacy Policy**": two words are links inside a translated sentence. We use `LinkAnnotation.Clickable` (Compose 1.7+), so TalkBack also lists them as links.
+"By continuing you accept the **Terms** and **Privacy Policy**": two words of a translated sentence are links. `indexOf` finds them in any language; `LinkAnnotation.Clickable` makes TalkBack list them as links.
 
 ```kotlin
 package com.example.dukkanapp.features.auth.presentation.components.common
@@ -158,47 +525,189 @@ fun legalText(
     val terms = stringResource(R.string.auth_terms)
     val privacy = stringResource(R.string.auth_privacy)
     val sentence = stringResource(templateRes, terms, privacy)
-    val linkStyles = TextLinkStyles(style = SpanStyle(color = AppTheme.colors.brand, fontWeight = FontWeight.Bold))
+    val linkStyles = TextLinkStyles(
+        style = SpanStyle(
+            color = AppTheme.colors.brand,
+            fontWeight = FontWeight.Bold
+        )
+    )
 
     return buildAnnotatedString {
         append(sentence)
         val termsStart = sentence.indexOf(terms)
         if (termsStart >= 0) {
-            addLink(LinkAnnotation.Clickable("terms", linkStyles) { onTermsClick() }, termsStart, termsStart + terms.length)
+            addLink(
+                LinkAnnotation.Clickable("terms", linkStyles) { onTermsClick() },
+                termsStart,
+                termsStart + terms.length
+            )
         }
         val privacyStart = sentence.indexOf(privacy)
         if (privacyStart >= 0) {
-            addLink(LinkAnnotation.Clickable("privacy", linkStyles) { onPrivacyClick() }, privacyStart, privacyStart + privacy.length)
+            addLink(
+                LinkAnnotation.Clickable("privacy", linkStyles) { onPrivacyClick() },
+                privacyStart,
+                privacyStart + privacy.length
+            )
         }
     }
 }
 ```
 
+### `common/AuthHeader.kt` (replaces `AppAuthHeader`)
+
+| Screen | Logo | Align |
+|---|---|---|
+| 02.1 Welcome | mark 48 (`logoMark`) | centre |
+| 02.2 Log in | mark 32 (`logoMarkSm`) | centre |
+| 02.3 Sign up · 02.4 Forgot · 02.6 Verify | 48 dp gradient tile (`radiusMd`) with `user-plus` · `lock` · `mail-check` 20 dp | start |
+
+Gaps: logo → title `space24` (mark) or `space16` (tile); title → subtitle `space4`.
+
+```kotlin
+package com.example.dukkanapp.features.auth.presentation.components.common
+
+import androidx.annotation.DrawableRes
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
+import com.example.dukkanapp.core.common.components.AppLogoMark
+import com.example.dukkanapp.core.common.components.display.AppIconTile
+import com.example.dukkanapp.core.theme.AppDimens
+import com.example.dukkanapp.core.theme.AppTheme
+
+/** What sits above the title. */
+sealed interface AuthHeaderLogo {
+    /** The Dukkan mark, centred header (02.1 Welcome 48 dp, 02.2 Log in 32 dp). */
+    data class Mark(val size: Dp) : AuthHeaderLogo
+
+    /** 48 dp brand gradient tile with a white icon, start-aligned header (02.3, 02.4, 02.6). */
+    data class Tile(@param:DrawableRes val icon: Int) : AuthHeaderLogo
+}
+
+/** Logo or tile, then the title (`headlineLarge` 24 ExtraBold) and the subtitle (`bodySmall`). */
+@Composable
+fun AuthHeader(
+    title: String,
+    subtitle: String,
+    logo: AuthHeaderLogo,
+    modifier: Modifier = Modifier,
+) {
+    val colors = AppTheme.colors
+    val centered = logo is AuthHeaderLogo.Mark
+    val textAlign = if (centered) TextAlign.Center else TextAlign.Start
+
+    Column(
+        modifier = modifier.fillMaxWidth(),
+        horizontalAlignment = if (centered) Alignment.CenterHorizontally else Alignment.Start,
+    ) {
+        when (logo) {
+            is AuthHeaderLogo.Mark -> AppLogoMark(size = logo.size)
+            is AuthHeaderLogo.Tile -> AppIconTile(
+                icon = logo.icon,
+                size = AppDimens.logoMark,
+                iconSize = AppDimens.icon,
+                radius = AppDimens.radiusMd,
+                container = AppTheme.gradients.brand,
+                iconColor = colors.onBrand,
+            )
+        }
+        Spacer(Modifier.height(if (centered) AppDimens.space24 else AppDimens.space16))
+        Text(
+            text = title,
+            style = MaterialTheme.typography.headlineLarge,
+            color = colors.textPrimary,
+            textAlign = textAlign,
+            modifier = Modifier.semantics { heading() },
+        )
+        Spacer(Modifier.height(AppDimens.space4))
+        Text(
+            text = subtitle,
+            style = MaterialTheme.typography.bodySmall,
+            color = colors.textSecondary,
+            textAlign = textAlign,
+        )
+    }
+}
+```
+
+> The alignment follows the logo type: a mark means centred, a tile means start-aligned (right in Arabic). A `sealed interface` makes `when (logo)` cover both cases, and the compiler checks it.
+
+### `common/ResendPrompt.kt`
+
+```kotlin
+package com.example.dukkanapp.features.auth.presentation.components.common
+
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import com.example.dukkanapp.R
+import com.example.dukkanapp.core.common.components.buttons.AppPromptLink
+import com.example.dukkanapp.core.utils.constants.AppIcons
+import java.util.Locale
+
+/**
+ * "Didn't get it? Resend in 0:42" (clock, disabled) → "Didn't get it? Resend link" (refresh, enabled).
+ * Figma 02.4 and 02.6 / 02.7. The countdown always uses Latin digits, like prices.
+ */
+@Composable
+fun ResendPrompt(
+    cooldownSeconds: Int,
+    onResend: () -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+) {
+    val isCountingDown = cooldownSeconds > 0
+    AppPromptLink(
+        prompt = stringResource(R.string.resend_prompt),
+        action = if (isCountingDown) {
+            stringResource(R.string.resend_in, String.format(Locale.ROOT, "0:%02d", cooldownSeconds))
+        } else {
+            stringResource(R.string.verify_resend_link)
+        },
+        onClick = onResend,
+        enabled = enabled && !isCountingDown,
+        leadingIcon = if (isCountingDown) AppIcons.Clock else AppIcons.RefreshCw,
+        modifier = modifier,
+    )
+}
+```
+
 ---
 
-## 3. Welcome (Figma 02.1), our `AuthOptionsScreen`
-
-### Layout (393 × 852 frame, measured)
+## 3. Welcome (02.1)
 
 | y | Element | Component and tokens |
 |---|---|---|
-| 0–520 | aurora tall | `AppScaffold(background = AuroraTall)` |
-| ~150 | Dukkan mark | `AppAuthHeader(logo = Mark(AppDimens.logoMarkLg))`, centered |
-| 222 | "Welcome to Dukkan" | `headlineLarge`, `textPrimary` |
-| 263 | subtitle (2 lines) | `bodySmall`, `textSecondary`, centered |
-| 322 | perks: 30 min · Cash on delivery · Easy returns | 14 dp icon `brand` + `helper` in `textLabel` |
-| 446 | Continue with Google | `AppSocialButton`, full width |
-| 510 | Continue with Facebook | `AppSocialButton`, gap `space12` **(Decision 1)** |
-| 582 | "or" | `AuthOrDivider`, gap `space16` above and below |
-| 618 | Continue with email | `AppButton(Primary)`, leading `mail` |
-| 689 | terms notice | `caption`, `textSecondary`, links `brand` |
-| 777 | Already have an account? **Log in** | `AppAuthFooterLink` |
+| 0–520 | aurora | `AppScaffold(background = AuroraTall)` |
+| 134 | mark 48 | `AuthHeader(Mark(logoMark))` |
+| 223 | "Welcome to Dukkan" | `headlineLarge` |
+| 262 | subtitle (2 lines) | `bodySmall` `textSecondary` |
+| 322 | ⚡ 30 min · 💵 Cash on delivery · ↻ Easy returns | `iconXs` `brand` + `helper` `textLabel` |
+| 446 / 510 | Continue with Google / Facebook | `AppSocialButton`, full width, gap `space12` |
+| 583 | — or — | `AppOrDivider`, `space20` above and below |
+| 618 | ✉ Continue with email | `AppButton(Primary)` |
+| 688 | By continuing you accept the **Terms** and **Privacy Policy** | `supporting` `textSecondary`, links `brand` |
+| 776 | Already have an account? **Log in** | `AppPromptLink` |
 
-### `AuthOptionsScreenContent.kt` (rewrite)
+No ViewModel: every action is navigation or an external link.
+
+### `components/authoptions/AuthOptionsScreenContent.kt`
 
 ```kotlin
 package com.example.dukkanapp.features.auth.presentation.components.authoptions
 
+import androidx.annotation.DrawableRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -214,166 +723,323 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.tooling.preview.Preview
 import com.example.dukkanapp.R
 import com.example.dukkanapp.core.common.components.buttons.AppButton
+import com.example.dukkanapp.core.common.components.buttons.AppPromptLink
 import com.example.dukkanapp.core.common.components.buttons.AppSocialButton
+import com.example.dukkanapp.core.common.components.dividers.AppOrDivider
 import com.example.dukkanapp.core.common.components.scaffold.AppScaffold
-import com.example.dukkanapp.core.theme.AppDimens
-import com.example.dukkanapp.core.utils.constants.AppIcons
 import com.example.dukkanapp.core.common.components.scaffold.AppScreenBackground
+import com.example.dukkanapp.core.theme.AppDimens
+import com.example.dukkanapp.core.theme.AppPreviews
 import com.example.dukkanapp.core.theme.AppTheme
-import com.example.dukkanapp.features.auth.presentation.components.common.AppAuthFooterLink
-import com.example.dukkanapp.features.auth.presentation.components.common.AppAuthHeader
-import com.example.dukkanapp.features.auth.presentation.components.common.AuthOrDivider
+import com.example.dukkanapp.core.utils.constants.AppIcons
 import com.example.dukkanapp.features.auth.presentation.components.common.AuthFormColumn
+import com.example.dukkanapp.features.auth.presentation.components.common.AuthHeader
 import com.example.dukkanapp.features.auth.presentation.components.common.AuthHeaderLogo
 import com.example.dukkanapp.features.auth.presentation.components.common.legalText
 
+/** Figma 02.1 · Welcome. No ViewModel: every action is navigation or an external link. */
 @Composable
 fun AuthOptionsScreenContent(
     onGoogleClick: () -> Unit,
-    onFacebookClick: () -> Unit, // (Decision 1) was onAppleClick
+    onFacebookClick: () -> Unit,
     onEmailClick: () -> Unit,
-    onAlreadyHaveAccountClick: () -> Unit,
+    onLoginClick: () -> Unit,
     onTermsClick: () -> Unit,
     onPrivacyClick: () -> Unit,
 ) {
     AppScaffold(background = AppScreenBackground.AuroraTall) { padding ->
         AuthFormColumn(padding = padding, horizontalAlignment = Alignment.CenterHorizontally) {
             Spacer(Modifier.height(AppDimens.space64))
-            AppAuthHeader(
+            AuthHeader(
                 title = stringResource(R.string.auth_welcome_title),
                 subtitle = stringResource(R.string.auth_welcome_subtitle),
-                logo = AuthHeaderLogo.Mark(size = AppDimens.logoMarkLg),
+                logo = AuthHeaderLogo.Mark(size = AppDimens.logoMark),
             )
             Spacer(Modifier.height(AppDimens.space16))
             AuthPerksRow()
 
-            Spacer(Modifier.weight(1f).heightIn(min = AppDimens.space32))
+            Spacer(
+                Modifier
+                    .weight(1f)
+                    .heightIn(min = AppDimens.space32),
+            )
 
             AppSocialButton(
-                text = stringResource(R.string.auth_continue_google),
+                text = stringResource(R.string.auth_welcome_google),
                 logo = painterResource(AppIcons.Google),
                 onClick = onGoogleClick,
                 modifier = Modifier.fillMaxWidth(),
             )
             Spacer(Modifier.height(AppDimens.space12))
             AppSocialButton(
-                text = stringResource(R.string.auth_continue_facebook),
+                text = stringResource(R.string.auth_welcome_facebook),
                 logo = painterResource(AppIcons.Facebook),
                 onClick = onFacebookClick,
                 modifier = Modifier.fillMaxWidth(),
             )
-            Spacer(Modifier.height(AppDimens.space16))
-            AuthOrDivider(text = stringResource(R.string.auth_or))
-            Spacer(Modifier.height(AppDimens.space16))
+            Spacer(Modifier.height(AppDimens.space20))
+            AppOrDivider(text = stringResource(R.string.auth_welcome_or))
+            Spacer(Modifier.height(AppDimens.space20))
             AppButton(
-                text = stringResource(R.string.auth_continue_email),
+                text = stringResource(R.string.auth_welcome_email),
                 onClick = onEmailClick,
                 leadingIcon = painterResource(AppIcons.Mail),
                 modifier = Modifier.fillMaxWidth(),
             )
             Spacer(Modifier.height(AppDimens.space16))
             Text(
-                text = legalText(R.string.auth_terms_notice, onTermsClick, onPrivacyClick),
-                style = AppTheme.textStyles.caption,
+                text = legalText(R.string.auth_legal_consent, onTermsClick, onPrivacyClick),
+                style = AppTheme.textStyles.supporting,
                 color = AppTheme.colors.textSecondary,
                 textAlign = TextAlign.Center,
             )
 
-            Spacer(Modifier.weight(1f).heightIn(min = AppDimens.space24))
+            Spacer(
+                Modifier
+                    .weight(1f)
+                    .heightIn(min = AppDimens.space24),
+            )
 
-            AppAuthFooterLink(
-                promptText = stringResource(R.string.auth_already_have_account),
-                actionText = stringResource(R.string.action_log_in),
-                onActionClick = onAlreadyHaveAccountClick,
+            AppPromptLink(
+                prompt = stringResource(R.string.auth_already_have_account),
+                action = stringResource(R.string.action_log_in),
+                onClick = onLoginClick,
             )
         }
     }
 }
 
+/** Figma "Perks": 30 min · Cash on delivery · Easy returns (14 dp `brand` icon + `helper` text). */
 @Composable
 private fun AuthPerksRow() {
     Row(horizontalArrangement = Arrangement.spacedBy(AppDimens.space16)) {
-        AuthPerk(icon = AppIcons.Clock, text = stringResource(R.string.auth_perk_fast))
+        AuthPerk(icon = AppIcons.Zap, text = stringResource(R.string.auth_perk_fast))
         AuthPerk(icon = AppIcons.Banknote, text = stringResource(R.string.auth_perk_cash))
         AuthPerk(icon = AppIcons.RefreshCw, text = stringResource(R.string.auth_perk_returns))
     }
 }
 
 @Composable
-private fun AuthPerk(icon: Int, text: String) {
-    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(AppDimens.space4)) {
-        Icon(painterResource(icon), null, tint = AppTheme.colors.brand, modifier = Modifier.size(AppDimens.iconXs))
+private fun AuthPerk(@DrawableRes icon: Int, text: String) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(AppDimens.space4),
+    ) {
+        Icon(painterResource(icon), contentDescription = null, tint = AppTheme.colors.brand, modifier = Modifier.size(AppDimens.iconXs))
         Text(text, style = AppTheme.textStyles.helper, color = AppTheme.colors.textLabel)
     }
 }
 
-@Preview(showBackground = true, widthDp = 393, heightDp = 852)
+@AppPreviews
 @Composable
 private fun AuthOptionsPreview() {
-    AppTheme {
-        AuthOptionsScreenContent({}, {}, {}, {}, {}, {})
+    AppTheme { AuthOptionsScreenContent({}, {}, {}, {}, {}, {}) }
+}
+```
+
+### `screens/AuthOptionsScreen.kt`
+
+```kotlin
+package com.example.dukkanapp.features.auth.presentation.screens
+
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.platform.LocalUriHandler
+import com.example.dukkanapp.core.utils.constants.AppLinks
+import com.example.dukkanapp.features.auth.presentation.components.authoptions.AuthOptionsScreenContent
+
+@Composable
+fun AuthOptionsScreen(
+    onNavigateToLogin: () -> Unit,
+    onNavigateToSignUp: () -> Unit,
+) {
+    val uriHandler = LocalUriHandler.current
+    AuthOptionsScreenContent(
+        onGoogleClick = { /* TODO(social-login): Google sign-in (auth guide §15) */ },
+        onFacebookClick = { /* TODO(social-login): Facebook sign-in */ },
+        onEmailClick = onNavigateToSignUp,
+        onLoginClick = onNavigateToLogin,
+        onTermsClick = { uriHandler.openUri(AppLinks.TERMS) },
+        onPrivacyClick = { uriHandler.openUri(AppLinks.PRIVACY) },
+    )
+}
+```
+
+---
+
+## 4. Log in (02.2)
+
+| y | Element | Component and tokens |
+|---|---|---|
+| 0–610 | aurora | `AuroraShort` |
+| 58 | ← back | `AppScaffold(onNavigationBack = …)` |
+| 119 | mark 32 | `AuthHeader(Mark(logoMarkSm))` |
+| 175 / 210 | "Welcome back" / "Log in to track orders and see your coupons." | centred |
+| 254 | Email (focused: white + brand border + ring, × clear) | `AppTextField` + `ClearTextButton` (`cd_clear_text`) |
+| 346 | Password (eye) | `AppPasswordTextField` |
+| 436 | ☑ Keep me logged in · **Forgot password?** | `AppCheckbox` + `AppButton(Ghost, Small)` |
+| 484 | Log in → | `AppButton(Primary)` |
+| 567 | — or continue with — | `AppOrDivider` |
+| 600 | Google · Facebook (half width each) | two `AppSocialButton`, `weight(1f)`, gap `space12` |
+| 776 | New to Dukkan? **Create account** | `AppPromptLink` |
+
+### `logic/login/LoginUiState.kt`
+
+```kotlin
+package com.example.dukkanapp.features.auth.presentation.logic.login
+
+import com.example.dukkanapp.core.common.text.AppUiText
+
+/** Field errors live here (shown under the field). Errors from the server are toasts: see [LoginEffect.ShowToast]. */
+data class LoginUiState(
+    val email: String = "",
+    val password: String = "",
+    val emailError: AppUiText? = null,
+    val passwordError: AppUiText? = null,
+    val rememberMe: Boolean = true,
+    val isLoading: Boolean = false,
+)
+```
+
+### `logic/login/LoginIntent.kt`
+
+```kotlin
+package com.example.dukkanapp.features.auth.presentation.logic.login
+
+sealed interface LoginIntent {
+    data class EmailChanged(val email: String) : LoginIntent
+    data class PasswordChanged(val password: String) : LoginIntent
+    data class RememberMeChanged(val checked: Boolean) : LoginIntent
+    data object LoginClicked : LoginIntent
+    data object GoogleClicked : LoginIntent
+    data object FacebookClicked : LoginIntent
+    data object ForgotPasswordClicked : LoginIntent
+    data object SignUpClicked : LoginIntent
+    data object BackClicked : LoginIntent
+}
+```
+
+### `logic/login/LoginEffect.kt`
+
+```kotlin
+package com.example.dukkanapp.features.auth.presentation.logic.login
+
+import com.example.dukkanapp.core.common.components.feedback.AppToastMessage
+
+sealed interface LoginEffect {
+    data object NavigateToHome : LoginEffect
+    data object NavigateToSignUp : LoginEffect
+    data object NavigateToForgotPassword : LoginEffect
+    data object NavigateBack : LoginEffect
+
+    /** A failure from the server ("Wrong email or password", "No internet"…), Figma toast 4.4. */
+    data class ShowToast(val message: AppToastMessage) : LoginEffect
+}
+```
+
+### `logic/login/LoginViewModel.kt`
+
+```kotlin
+package com.example.dukkanapp.features.auth.presentation.logic.login
+
+import androidx.lifecycle.viewModelScope
+import com.example.dukkanapp.core.common.mvi.AppViewModel
+import com.example.dukkanapp.core.error.ui.toUiText
+import com.example.dukkanapp.features.auth.domain.validation.AuthFormValidator
+import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.launch
+import javax.inject.Inject
+
+@HiltViewModel
+class LoginViewModel @Inject constructor() : AppViewModel<LoginUiState, LoginIntent, LoginEffect>(
+    initialState = LoginUiState(),
+) {
+    override fun onIntent(intent: LoginIntent) {
+        when (intent) {
+            // Typing again clears that field's error.
+            is LoginIntent.EmailChanged -> setState { copy(email = intent.email, emailError = null) }
+            is LoginIntent.PasswordChanged -> setState { copy(password = intent.password, passwordError = null) }
+            is LoginIntent.RememberMeChanged -> setState { copy(rememberMe = intent.checked) }
+            LoginIntent.LoginClicked -> onLoginClicked()
+            LoginIntent.GoogleClicked -> Unit // TODO(social-login): Google sign-in (auth guide §15)
+            LoginIntent.FacebookClicked -> Unit // TODO(social-login): Facebook sign-in
+            LoginIntent.SignUpClicked -> sendEffect(LoginEffect.NavigateToSignUp)
+            LoginIntent.ForgotPasswordClicked -> sendEffect(LoginEffect.NavigateToForgotPassword)
+            LoginIntent.BackClicked -> sendEffect(LoginEffect.NavigateBack)
+        }
+    }
+
+    private fun onLoginClicked() {
+        val current = currentState
+        if (current.isLoading) return
+
+        val emailError = AuthFormValidator.validateEmail(current.email.trim())
+        val passwordError = AuthFormValidator.validateExistingPassword(current.password)
+        if (emailError != null || passwordError != null) {
+            setState { copy(emailError = emailError?.toUiText(), passwordError = passwordError?.toUiText()) }
+            return
+        }
+
+        // Set synchronously, before launch, so a double tap can't start two logins.
+        setState { copy(isLoading = true) }
+        viewModelScope.launch {
+            // TODO(firebase): signInWithEmail(email, password, rememberMe)
+            //   .onSuccess { sendEffect(LoginEffect.NavigateToHome) }
+            //   .onFailure { failure -> sendEffect(LoginEffect.ShowToast(failure.toToastMessage())) }
+            setState { copy(isLoading = false) }
+            sendEffect(LoginEffect.NavigateToHome)
+        }
     }
 }
 ```
 
-### `AuthOptionsScreen.kt` changes
+> **The old file didn't compile:** its `when` didn't handle `GoogleClicked` and `FacebookClicked`. Kotlin requires a `when` over a sealed type to cover every case.
 
-- Rename `onAppleClick` to `onFacebookClick` (still a `// TODO: Facebook sign-in`).
-- Open the legal pages with `LocalUriHandler`. It's a pure navigation side effect, so this screen doesn't need a ViewModel:
-
-```kotlin
-val uriHandler = LocalUriHandler.current
-AuthOptionsScreenContent(
-    onGoogleClick = { /* TODO: Google sign-in (auth guide §15) */ },
-    onFacebookClick = { /* TODO: Facebook sign-in */ },
-    onEmailClick = onNavigateToSignUp,
-    onAlreadyHaveAccountClick = onNavigateToLogin,
-    onTermsClick = { uriHandler.openUri(AppLinks.TERMS) },
-    onPrivacyClick = { uriHandler.openUri(AppLinks.PRIVACY) },
-)
-```
-
-`AuthOptionsSection.kt` is no longer used, so delete it.
-
----
-
-## 4. Log in (Figma 02.2)
-
-### Layout
-
-| y | Element | Component |
-|---|---|---|
-| 0–300 | aurora short | `AppScaffold(background = AuroraShort)` |
-| 58 | back | `onNavigateBack` gives a 44 dp White icon button |
-| ~120 | mark 48 | `AppAuthHeader(logo = Mark(AppDimens.logoMark))` |
-| 175 / 211 | "Welcome back" / subtitle | centered |
-| 254 → 276 | Email label → 52 dp field (focused in Figma, with a clear "x") | `AppTextField` |
-| 346 → 368 | Password | `AppPasswordTextField` |
-| 439 | Keep me logged in · Forgot password? | `AppCheckbox` + `AppButton(Ghost, Small)` |
-| 484 | Log in → | `AppButton(Primary)` + trailing `arrow-right` |
-| 566 | "or continue with" | `AuthOrDivider` |
-| 600 | Google · Facebook (170 × 52 each, gap 13) | two `AppSocialButton` with `weight(1f)` |
-| 777 | New to Dukkan? **Create account** | `AppAuthFooterLink` |
-
-Gaps: header to first label `space24`, between field groups `space16`, password to remember row `space4` (the row is 48 dp tall), remember row to button `space12`, button to "or" `space24`, "or" to social `space16`.
-
-### State and intent changes
+### `screens/LoginScreen.kt`
 
 ```kotlin
-// LoginUiState: add if you haven't from the auth guide
-val generalError: AppUiText? = null,
+package com.example.dukkanapp.features.auth.presentation.screens
 
-// LoginIntent: add
-data object GoogleClicked : LoginIntent   // TODO: Google sign-in
-data object FacebookClicked : LoginIntent // TODO (Decision 1)
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.platform.LocalContext
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.example.dukkanapp.core.common.components.feedback.rememberAppToastState
+import com.example.dukkanapp.core.common.components.feedback.show
+import com.example.dukkanapp.core.common.mvi.AppCollectEffect
+import com.example.dukkanapp.features.auth.presentation.components.login.LoginScreenContent
+import com.example.dukkanapp.features.auth.presentation.logic.login.LoginEffect
+import com.example.dukkanapp.features.auth.presentation.logic.login.LoginViewModel
+
+@Composable
+fun LoginScreen(
+    onNavigateToHome: () -> Unit,
+    onNavigateToForgotPassword: () -> Unit,
+    onNavigateToSignUp: () -> Unit,
+    onNavigateBack: () -> Unit,
+    viewModel: LoginViewModel = hiltViewModel(),
+) {
+    val state by viewModel.state.collectAsStateWithLifecycle()
+    val toastState = rememberAppToastState()
+    val context = LocalContext.current
+
+    AppCollectEffect(viewModel.effect) { effect ->
+        when (effect) {
+            LoginEffect.NavigateToHome -> onNavigateToHome()
+            LoginEffect.NavigateToForgotPassword -> onNavigateToForgotPassword()
+            LoginEffect.NavigateToSignUp -> onNavigateToSignUp()
+            LoginEffect.NavigateBack -> onNavigateBack()
+            is LoginEffect.ShowToast -> toastState.show(effect.message, context)
+        }
+    }
+
+    LoginScreenContent(state = state, onIntent = viewModel::onIntent, toastState = toastState)
+}
 ```
 
-In `LoginViewModel.onIntent`, handle both with `Unit // TODO`. The clear "x" sends `LoginIntent.EmailChanged("")`, so it needs no new intent.
-
-### `LoginScreenContent.kt` (rewrite)
+### `components/login/LoginScreenContent.kt`
 
 ```kotlin
 package com.example.dukkanapp.features.auth.presentation.components.login
@@ -398,55 +1064,53 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.tooling.preview.Preview
 import com.example.dukkanapp.R
-import com.example.dukkanapp.core.common.text.asString
 import com.example.dukkanapp.core.common.components.buttons.AppButton
-import com.example.dukkanapp.core.theme.AppButtonSize
-import com.example.dukkanapp.core.theme.AppButtonVariant
+import com.example.dukkanapp.core.common.components.buttons.AppPromptLink
 import com.example.dukkanapp.core.common.components.buttons.AppSocialButton
-import com.example.dukkanapp.core.common.components.banner.AppMessageBanner
+import com.example.dukkanapp.core.common.components.dividers.AppOrDivider
+import com.example.dukkanapp.core.common.components.feedback.AppToastState
+import com.example.dukkanapp.core.common.components.feedback.rememberAppToastState
 import com.example.dukkanapp.core.common.components.scaffold.AppScaffold
+import com.example.dukkanapp.core.common.components.scaffold.AppScreenBackground
 import com.example.dukkanapp.core.common.components.selection.AppCheckbox
 import com.example.dukkanapp.core.common.components.textfield.AppFieldStatus
 import com.example.dukkanapp.core.common.components.textfield.AppPasswordTextField
 import com.example.dukkanapp.core.common.components.textfield.AppTextField
+import com.example.dukkanapp.core.common.text.asString
+import com.example.dukkanapp.core.theme.AppButtonSize
+import com.example.dukkanapp.core.theme.AppButtonVariant
 import com.example.dukkanapp.core.theme.AppDimens
-import com.example.dukkanapp.core.utils.constants.AppIcons
-import com.example.dukkanapp.core.common.components.scaffold.AppScreenBackground
+import com.example.dukkanapp.core.theme.AppPreviews
 import com.example.dukkanapp.core.theme.AppTheme
-import com.example.dukkanapp.features.auth.presentation.components.common.AppAuthFooterLink
-import com.example.dukkanapp.features.auth.presentation.components.common.AppAuthHeader
-import com.example.dukkanapp.features.auth.presentation.components.common.AuthOrDivider
+import com.example.dukkanapp.core.utils.constants.AppIcons
 import com.example.dukkanapp.features.auth.presentation.components.common.AuthFormColumn
+import com.example.dukkanapp.features.auth.presentation.components.common.AuthHeader
 import com.example.dukkanapp.features.auth.presentation.components.common.AuthHeaderLogo
 import com.example.dukkanapp.features.auth.presentation.logic.login.LoginIntent
 import com.example.dukkanapp.features.auth.presentation.logic.login.LoginUiState
 
+/** Figma 02.2 · Log in. */
 @Composable
 fun LoginScreenContent(
     state: LoginUiState,
     onIntent: (LoginIntent) -> Unit,
+    toastState: AppToastState,
 ) {
     val focusManager = LocalFocusManager.current
-
     AppScaffold(
         background = AppScreenBackground.AuroraShort,
-        onNavigateBack = { onIntent(LoginIntent.BackClicked) },
+        onNavigationBack = { onIntent(LoginIntent.BackClicked) },
+        toastState = toastState,
     ) { padding ->
         AuthFormColumn(padding = padding) {
-            Spacer(Modifier.height(AppDimens.space8))
-            AppAuthHeader(
+            Spacer(Modifier.height(AppDimens.space16))
+            AuthHeader(
                 title = stringResource(R.string.login_title),
                 subtitle = stringResource(R.string.login_subtitle),
-                logo = AuthHeaderLogo.Mark(size = AppDimens.logoMark),
+                logo = AuthHeaderLogo.Mark(size = AppDimens.logoMarkSm),
             )
             Spacer(Modifier.height(AppDimens.space24))
-
-            state.generalError?.let { error ->
-                AppMessageBanner(message = error.asString())
-                Spacer(Modifier.height(AppDimens.space16))
-            }
 
             AppTextField(
                 value = state.email,
@@ -454,53 +1118,39 @@ fun LoginScreenContent(
                 label = stringResource(R.string.label_email),
                 placeholder = stringResource(R.string.auth_email_placeholder),
                 leadingIcon = painterResource(AppIcons.Mail),
+                trailingIcon = if (state.email.isNotEmpty()) {
+                    { ClearTextButton(onClick = { onIntent(LoginIntent.EmailChanged("")) }) }
+                } else {
+                    null
+                },
                 helperText = state.emailError?.asString(),
-                // Login never shows green: no Success status here.
                 status = if (state.emailError != null) AppFieldStatus.Error else AppFieldStatus.Default,
                 enabled = !state.isLoading,
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email, imeAction = ImeAction.Next),
                 keyboardActions = KeyboardActions(onNext = { focusManager.moveFocus(FocusDirection.Down) }),
-                trailingIcon = if (state.email.isNotEmpty()) {
-                    {
-                        IconButton(onClick = { onIntent(LoginIntent.EmailChanged("")) }) {
-                            Icon(
-                                painter = painterResource(AppIcons.X),
-                                contentDescription = stringResource(R.string.cd_clear_text),
-                                tint = AppTheme.colors.textTertiary,
-                                modifier = Modifier.size(AppDimens.iconSm),
-                            )
-                        }
-                    }
-                } else {
-                    null
-                },
             )
             Spacer(Modifier.height(AppDimens.space16))
             AppPasswordTextField(
                 value = state.password,
                 onValueChange = { onIntent(LoginIntent.PasswordChanged(it)) },
                 label = stringResource(R.string.label_password),
-                placeholder = stringResource(R.string.auth_password_placeholder),
+                placeholder = stringResource(R.string.label_password),
                 helperText = state.passwordError?.asString(),
                 status = if (state.passwordError != null) AppFieldStatus.Error else AppFieldStatus.Default,
                 enabled = !state.isLoading,
-                keyboardActions = KeyboardActions(
-                    onDone = {
-                        focusManager.clearFocus()
-                        onIntent(LoginIntent.LoginClicked)
-                    }
-                ),
+                keyboardActions = KeyboardActions(onDone = {
+                    focusManager.clearFocus()
+                    onIntent(LoginIntent.LoginClicked)
+                }),
             )
-            Spacer(Modifier.height(AppDimens.space4))
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween,
-            ) {
+            Spacer(Modifier.height(AppDimens.space8))
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 AppCheckbox(
                     checked = state.rememberMe,
                     onCheckedChange = { onIntent(LoginIntent.RememberMeChanged(it)) },
                     label = stringResource(R.string.login_remember_me),
+                    enabled = !state.isLoading,
+                    modifier = Modifier.weight(1f),
                 )
                 AppButton(
                     text = stringResource(R.string.login_forgot_password),
@@ -509,7 +1159,7 @@ fun LoginScreenContent(
                     size = AppButtonSize.Small,
                 )
             }
-            Spacer(Modifier.height(AppDimens.space12))
+            Spacer(Modifier.height(AppDimens.space16))
             AppButton(
                 text = stringResource(R.string.action_log_in),
                 onClick = {
@@ -521,106 +1171,92 @@ fun LoginScreenContent(
                 modifier = Modifier.fillMaxWidth(),
             )
             Spacer(Modifier.height(AppDimens.space24))
-            AuthOrDivider(text = stringResource(R.string.auth_or_continue_with))
-            Spacer(Modifier.height(AppDimens.space16))
+            AppOrDivider(text = stringResource(R.string.auth_or_continue_with))
+            Spacer(Modifier.height(AppDimens.space20))
             Row(horizontalArrangement = Arrangement.spacedBy(AppDimens.space12)) {
                 AppSocialButton(
                     text = stringResource(R.string.auth_google),
                     logo = painterResource(AppIcons.Google),
                     onClick = { onIntent(LoginIntent.GoogleClicked) },
+                    enabled = !state.isLoading,
                     modifier = Modifier.weight(1f),
                 )
                 AppSocialButton(
                     text = stringResource(R.string.auth_facebook),
                     logo = painterResource(AppIcons.Facebook),
                     onClick = { onIntent(LoginIntent.FacebookClicked) },
+                    enabled = !state.isLoading,
                     modifier = Modifier.weight(1f),
                 )
             }
 
-            Spacer(Modifier.weight(1f).heightIn(min = AppDimens.space24))
+            Spacer(
+                Modifier
+                    .weight(1f)
+                    .heightIn(min = AppDimens.space24),
+            )
 
-            AppAuthFooterLink(
-                promptText = stringResource(R.string.login_no_account),
-                actionText = stringResource(R.string.login_sign_up),
-                onActionClick = { onIntent(LoginIntent.SignUpClicked) },
+            AppPromptLink(
+                prompt = stringResource(R.string.login_no_account),
+                action = stringResource(R.string.signup_create_account),
+                onClick = { onIntent(LoginIntent.SignUpClicked) },
             )
         }
     }
 }
 
-@Preview(showBackground = true, widthDp = 393, heightDp = 852)
+/** The × in a filled email field (Figma 02.2 "Trailing"). */
+@Composable
+private fun ClearTextButton(onClick: () -> Unit) {
+    IconButton(onClick = onClick) {
+        Icon(
+            painter = painterResource(AppIcons.X),
+            contentDescription = stringResource(R.string.cd_clear_text),
+            tint = AppTheme.colors.textTertiary,
+            modifier = Modifier.size(AppDimens.iconSm),
+        )
+    }
+}
+
+@AppPreviews
 @Composable
 private fun LoginPreview() {
     AppTheme {
-        LoginScreenContent(state = LoginUiState(email = "amira.bensalah@gmail.com"), onIntent = {})
+        LoginScreenContent(
+            state = LoginUiState(email = "amira.bensalah@gmail.com", password = "Dukkan#2026"),
+            onIntent = {},
+            toastState = rememberAppToastState(),
+        )
     }
 }
 ```
 
-What disappeared compared with today:
-
-- the `iconsax` icons (`Iconsax.Linear.Sms`, `PasswordCheck`) are replaced by `AppIcons`
-- `AppTextFiled`, `AppPrimaryButton`, `AppTextButton` and `AppDivider` are replaced by the new components
-- `isSuccess = state.isValidEmail` is gone, because login doesn't show green
-
 ---
 
-## 5. Sign up (Figma 02.3)
+## 5. Sign up (02.3)
 
-### Layout
-
-| y | Element | Component |
+| y | Element | Component and tokens |
 |---|---|---|
-| 0 | plain background | `AppScaffold(background = Plain)` |
-| 58 | back · progress bar · "1/2" | `onNavigateBack` + `topBarActions = { AppProgressBar(0.5f, weight 1f); Text("1/2") }` |
-| 124 | 48 dp tile with `user-plus` | `AppAuthHeader(logo = Tile(AppIcons.UserPlus))`, start aligned |
-| 190 / 225 | "Create your account" / "It's free and takes less than a minute." | |
-| 266 | Full name (`user-round`) | `AppTextField` |
-| 356 | Email (`mail`), green + "Looks good" when valid | `AppTextField`, Success |
-| 466 | Password + strength bar + "Strong · 8+ characters, a number and a symbol" | `AppPasswordTextField` + `AppPasswordStrength` |
-| 603 | ☑ I agree to the **Terms** and **Privacy Policy** (required) | `AppCheckbox(AnnotatedString)` |
-| 635 | ☐ Send me deals by email | `AppCheckbox` |
+| 58 | ← back · progress ─── · 1/2 | `AppScaffold(onNavigationBack, topBarActions = { AppStepIndicator(1, 2) })`, plain background |
+| 124 | tile `user-plus` | `AuthHeader(Tile(UserPlus))` |
+| 188 / 224 | "Create your account" / "It's free and takes less than a minute." | start-aligned |
+| 266 | Full name | `AppTextField`, `user-round` |
+| 356 | Email + "✓ Looks good" when valid | `AppTextField(status = Success)` |
+| 466 | Password (focused) + strength "Strong · 8+ characters, a number and a symbol" | `AppPasswordTextField` + `AppPasswordStrength` |
+| 600 | ☑ I agree to the **Terms** and **Privacy Policy** | `AppCheckbox(legalText(…))` |
+| 632 | ☐ Send me deals by email | `AppCheckbox` |
 | 688 | Create account → | `AppButton(Primary)` |
-| 777 | Already have an account? **Log in** | `AppAuthFooterLink` |
+| 776 | Already have an account? **Log in** | `AppPromptLink` |
 
-### Validation additions (domain)
-
-`core/error/validation/ValidationError.kt`: add
-
-```kotlin
-data object FullNameEmpty : ValidationError
-data object TermsNotAccepted : ValidationError
-```
-
-and map them in `core/error/ui/ValidationErrorUiText.kt`:
-
-```kotlin
-ValidationError.FullNameEmpty -> AppUiText.Res(R.string.error_full_name_empty)
-ValidationError.TermsNotAccepted -> AppUiText.Res(R.string.error_terms_not_accepted)
-```
-
-`features/auth/domain/validation/AuthFormValidator.kt`: add these, and **delete `validateConfirmPassword` (Decision 2)**:
-
-```kotlin
-fun validateFullName(fullName: String): ValidationError? =
-    if (fullName.isBlank()) ValidationError.FullNameEmpty else null
-
-fun validateTermsAccepted(accepted: Boolean): ValidationError? =
-    if (accepted) null else ValidationError.TermsNotAccepted
-```
-
-Remove `ValidationError.ConfirmPasswordEmpty` and `PasswordsMismatch` (and their strings) if nothing else uses them.
-
-### `SignUpUiState.kt` (rewrite)
+### `logic/signup/SignUpUiState.kt`
 
 ```kotlin
 package com.example.dukkanapp.features.auth.presentation.logic.signup
 
 import com.example.dukkanapp.core.common.text.AppUiText
 import com.example.dukkanapp.core.utils.extension.isValidEmail
-import com.example.dukkanapp.core.utils.extension.isValidPassword
 
+/** Field errors live here. Errors from the server are toasts: see [SignUpEffect.ShowToast]. */
 data class SignUpUiState(
     val fullName: String = "",
     val email: String = "",
@@ -631,206 +1267,149 @@ data class SignUpUiState(
     val emailError: AppUiText? = null,
     val passwordError: AppUiText? = null,
     val termsError: AppUiText? = null,
-    val generalError: AppUiText? = null,
     val isLoading: Boolean = false,
 ) {
+    /** Green "Looks good" under the email (Figma 02.3): no error and a well-formed address. */
     val isValidEmail: Boolean get() = emailError == null && email.trim().isValidEmail()
-    val isValidPassword: Boolean get() = passwordError == null && password.isValidPassword()
 }
 ```
 
-### `SignUpIntent.kt` (rewrite)
+> **Bug fixed:** the old `isValidEmail` was `emailError != null && …`, so "Looks good" showed only when there *was* an error.
+
+`SignUpIntent.kt` doesn't change.
+
+### `logic/signup/SignUpEffect.kt`
 
 ```kotlin
 package com.example.dukkanapp.features.auth.presentation.logic.signup
 
-sealed interface SignUpIntent {
-    data class FullNameChanged(val fullName: String) : SignUpIntent
-    data class EmailChanged(val email: String) : SignUpIntent
-    data class PasswordChanged(val password: String) : SignUpIntent
-    data class AcceptTermsChanged(val checked: Boolean) : SignUpIntent
-    data class MarketingOptInChanged(val checked: Boolean) : SignUpIntent
-
-    data object TermsClicked : SignUpIntent
-    data object PrivacyClicked : SignUpIntent
-    data object SignUpClicked : SignUpIntent
-    data object LoginClicked : SignUpIntent
-    data object BackClicked : SignUpIntent
-}
-```
-
-### `SignUpEffect.kt` (rewrite)
-
-`NavigateToHome` is gone: a new account must verify its email first.
-
-```kotlin
-package com.example.dukkanapp.features.auth.presentation.logic.signup
+import com.example.dukkanapp.core.common.components.feedback.AppToastMessage
 
 sealed interface SignUpEffect {
-    data class NavigateToEmailVerification(val emailJustSent: Boolean) : SignUpEffect
+    data class NavigateToEmailVerification(val email: String, val emailJustSent: Boolean) : SignUpEffect
     data object NavigateToLogin : SignUpEffect
     data object NavigateBack : SignUpEffect
     data class OpenUrl(val url: String) : SignUpEffect
+
+    /** A failure from the server ("Email already in use", "No internet"…). */
+    data class ShowToast(val message: AppToastMessage) : SignUpEffect
 }
 ```
 
-### `SignUpViewModel.kt`: the changed parts
-
-Inject the use case (create it first, see the table below):
+### `logic/signup/SignUpViewModel.kt`
 
 ```kotlin
+package com.example.dukkanapp.features.auth.presentation.logic.signup
+
+import androidx.lifecycle.viewModelScope
+import com.example.dukkanapp.core.common.mvi.AppViewModel
+import com.example.dukkanapp.core.error.ui.toUiText
+import com.example.dukkanapp.core.utils.constants.AppLinks
+import com.example.dukkanapp.features.auth.domain.validation.AuthFormValidator
+import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.launch
+import javax.inject.Inject
+
 @HiltViewModel
-class SignUpViewModel @Inject constructor(
-    private val signUpWithEmail: SignUpWithEmailUseCase,
-) : AppViewModel<SignUpUiState, SignUpIntent, SignUpEffect>(
-    initialState = SignUpUiState()
-)
-```
-
-Then the logic:
-
-```kotlin
-override fun onIntent(intent: SignUpIntent) {
-    when (intent) {
-        is SignUpIntent.FullNameChanged -> setState { copy(fullName = intent.fullName, fullNameError = null) }
-        is SignUpIntent.EmailChanged -> setState { copy(email = intent.email, emailError = null, generalError = null) }
-        is SignUpIntent.PasswordChanged -> setState { copy(password = intent.password, passwordError = null) }
-        is SignUpIntent.AcceptTermsChanged -> setState { copy(acceptedTerms = intent.checked, termsError = null) }
-        is SignUpIntent.MarketingOptInChanged -> setState { copy(marketingOptIn = intent.checked) }
-
-        SignUpIntent.TermsClicked -> sendEffect(SignUpEffect.OpenUrl(AppLinks.TERMS))
-        SignUpIntent.PrivacyClicked -> sendEffect(SignUpEffect.OpenUrl(AppLinks.PRIVACY))
-        SignUpIntent.SignUpClicked -> onSignUpClicked()
-        SignUpIntent.LoginClicked -> sendEffect(SignUpEffect.NavigateToLogin)
-        SignUpIntent.BackClicked -> sendEffect(SignUpEffect.NavigateBack)
-    }
-}
-
-private fun onSignUpClicked() {
-    val current = currentState
-    if (current.isLoading) return
-
-    val fullName = current.fullName.trim()
-    val email = current.email.trim()
-    val password = current.password
-
-    val fullNameError = AuthFormValidator.validateFullName(fullName)
-    val emailError = AuthFormValidator.validateEmail(email)
-    val passwordError = AuthFormValidator.validateNewPassword(password)
-    val termsError = AuthFormValidator.validateTermsAccepted(current.acceptedTerms)
-
-    if (listOf(fullNameError, emailError, passwordError, termsError).any { it != null }) {
-        setState {
-            copy(
-                fullNameError = fullNameError?.toUiText(),
-                emailError = emailError?.toUiText(),
-                passwordError = passwordError?.toUiText(),
-                termsError = termsError?.toUiText(),
-            )
+class SignUpViewModel @Inject constructor() : AppViewModel<SignUpUiState, SignUpIntent, SignUpEffect>(
+    initialState = SignUpUiState(),
+) {
+    override fun onIntent(intent: SignUpIntent) {
+        when (intent) {
+            // Typing again clears that field's error.
+            is SignUpIntent.FullNameChanged -> setState { copy(fullName = intent.fullName, fullNameError = null) }
+            is SignUpIntent.EmailChanged -> setState { copy(email = intent.email, emailError = null) }
+            is SignUpIntent.PasswordChanged -> setState { copy(password = intent.password, passwordError = null) }
+            is SignUpIntent.AcceptTermsChanged -> setState { copy(acceptedTerms = intent.checked, termsError = null) }
+            is SignUpIntent.MarketingOptInChanged -> setState { copy(marketingOptIn = intent.checked) }
+            SignUpIntent.TermsClicked -> sendEffect(SignUpEffect.OpenUrl(AppLinks.TERMS))
+            SignUpIntent.PrivacyClicked -> sendEffect(SignUpEffect.OpenUrl(AppLinks.PRIVACY))
+            SignUpIntent.SignUpClicked -> onSignUpClicked()
+            SignUpIntent.LoginClicked -> sendEffect(SignUpEffect.NavigateToLogin)
+            SignUpIntent.BackClicked -> sendEffect(SignUpEffect.NavigateBack)
         }
-        return
     }
 
-    setState { copy(isLoading = true, generalError = null) }
-    viewModelScope.launch {
-        // Auth guide's SignUpWithEmailUseCase, extended (see below).
-        signUpWithEmail(
-            email = email,
-            password = password,
-            fullName = fullName,
-            marketingOptIn = current.marketingOptIn,
-            rememberMe = true, // (Decision 3)
-        )
-            .onSuccess { sendEffect(SignUpEffect.NavigateToEmailVerification(emailJustSent = true)) }
-            .onFailure { failure -> setState { copy(generalError = failure.toUiText()) } }
-        setState { copy(isLoading = false) }
+    private fun onSignUpClicked() {
+        val current = currentState
+        if (current.isLoading) return
+
+        val fullName = current.fullName.trim()
+        val email = current.email.trim()
+        val fullNameError = AuthFormValidator.validateFullName(fullName)
+        val emailError = AuthFormValidator.validateEmail(email)
+        val passwordError = AuthFormValidator.validateNewPassword(current.password)
+        val termsError = AuthFormValidator.validateTermsAccepted(current.acceptedTerms)
+
+        if (listOf(fullNameError, emailError, passwordError, termsError).any { it != null }) {
+            setState {
+                copy(
+                    fullNameError = fullNameError?.toUiText(),
+                    emailError = emailError?.toUiText(),
+                    passwordError = passwordError?.toUiText(),
+                    termsError = termsError?.toUiText(),
+                )
+            }
+            return
+        }
+
+        setState { copy(isLoading = true) }
+        viewModelScope.launch {
+            // TODO(firebase): signUpWithEmail(email, password, fullName, marketingOptIn, rememberMe = true)
+            //   .onSuccess { sendEffect(SignUpEffect.NavigateToEmailVerification(email, emailJustSent = true)) }
+            //   .onFailure { failure -> sendEffect(SignUpEffect.ShowToast(failure.toToastMessage())) }
+            setState { copy(isLoading = false) }
+            sendEffect(SignUpEffect.NavigateToEmailVerification(email = email, emailJustSent = true))
+        }
     }
 }
 ```
 
-Delete `liveMismatchError` (Decision 2). Use the `onSuccess`/`onFailure` helpers your `AppResult` already has from the auth guide. If yours are named differently, keep their names.
-
-**Use case and data changes (auth guide files) for Decision 4:**
-
-| File                                                    | Change                                                                                                                                                          |
-| ------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `SignUpWithEmailUseCase`                                | add `fullName: String` and `marketingOptIn: Boolean` parameters                                                                                                 |
-| `AuthRepository.signUp(...)` / `AuthRemoteDataSource`   | after `createUserWithEmailAndPassword`, call `user.updateProfile(userProfileChangeRequest { displayName = fullName }).await()` so `AuthUser.displayName` is set |
-| `UserRepository.syncProfile(...)` / `toNewUserDto(...)` | write `displayName = fullName` and `marketingNotificationsEnabled = marketingOptIn` on **create only** (the transaction already only creates once)              |
-| Firestore rules                                         | no change: both fields are already in the `hasOnly` list                                                                                                        |
-
-### `SignUpScreen.kt`
+### `screens/SignUpScreen.kt`
 
 ```kotlin
+package com.example.dukkanapp.features.auth.presentation.screens
+
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalUriHandler
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.example.dukkanapp.core.common.components.feedback.rememberAppToastState
+import com.example.dukkanapp.core.common.components.feedback.show
+import com.example.dukkanapp.core.common.mvi.AppCollectEffect
+import com.example.dukkanapp.features.auth.presentation.components.signup.SignUpScreenContent
+import com.example.dukkanapp.features.auth.presentation.logic.signup.SignUpEffect
+import com.example.dukkanapp.features.auth.presentation.logic.signup.SignUpViewModel
+
 @Composable
 fun SignUpScreen(
-    onNavigationBack: () -> Unit,
-    onNavigateToEmailVerification: (emailJustSent: Boolean) -> Unit,
+    onNavigateBack: () -> Unit,
+    onNavigateToEmailVerification: (email: String, emailJustSent: Boolean) -> Unit,
     onNavigateToLogin: () -> Unit,
     viewModel: SignUpViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
-    val uriHandler = LocalUriHandler.current   // androidx.compose.ui.platform.LocalUriHandler
+    val toastState = rememberAppToastState()
+    val context = LocalContext.current
+    val uriHandler = LocalUriHandler.current
 
     AppCollectEffect(viewModel.effect) { effect ->
         when (effect) {
-            is SignUpEffect.NavigateToEmailVerification ->
-                onNavigateToEmailVerification(effect.emailJustSent)
-            SignUpEffect.NavigateToLogin -> onNavigateToLogin()
-            SignUpEffect.NavigateBack -> onNavigationBack()
+            is SignUpEffect.NavigateToEmailVerification -> onNavigateToEmailVerification(effect.email, effect.emailJustSent)
             is SignUpEffect.OpenUrl -> uriHandler.openUri(effect.url)
+            is SignUpEffect.ShowToast -> toastState.show(effect.message, context)
+            SignUpEffect.NavigateToLogin -> onNavigateToLogin()
+            SignUpEffect.NavigateBack -> onNavigateBack()
         }
     }
 
-    SignUpScreenContent(state = state, onIntent = viewModel::onIntent)
+    SignUpScreenContent(state = state, onIntent = viewModel::onIntent, toastState = toastState)
 }
 ```
 
-### Navigation
-
-**`AppRoute.kt`:** add the route inside `sealed interface AppRoute`.
-
-```kotlin
-@Serializable
-data class EmailVerificationScreen(val emailJustSent: Boolean = false) : AppRoute
-```
-
-`emailJustSent = true` means an email was sent a moment ago, so Resend starts in its 60 s cooldown.
-
-**`AppNavHost.kt`:** update Sign up and add the new destination.
-
-```kotlin
-composable<AppRoute.SignUpScreen> {
-    SignUpScreen(
-        onNavigationBack = { navController.popBackStack() },
-        onNavigateToLogin = {
-            navController.navigate(AppRoute.LoginScreen) {
-                popUpTo(AppRoute.SignUpScreen) { inclusive = true }
-                launchSingleTop = true
-            }
-        },
-        onNavigateToEmailVerification = { emailJustSent ->
-            navController.navigateAsRoot(AppRoute.EmailVerificationScreen(emailJustSent))
-        },
-    )
-}
-composable<AppRoute.EmailVerificationScreen> {
-    // TODO: EmailVerificationScreen (§7)
-}
-```
-
-**`AppNavHost.kt`:** one helper replaces `navigateToHome`. Login calls `navigateAsRoot(AppRoute.HomeScreen)`.
-
-```kotlin
-/** [route] becomes the only screen: "back" exits the app instead of returning to the auth forms. */
-private fun NavController.navigateAsRoot(route: AppRoute) {
-    navigate(route) {
-        popUpTo(graph.id) { inclusive = true }
-    }
-}
-```
-
-### `SignUpScreenContent.kt` (rewrite)
+### `components/signup/SignUpScreenContent.kt`
 
 ```kotlin
 package com.example.dukkanapp.features.auth.presentation.components.signup
@@ -842,7 +1421,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -853,66 +1431,55 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.tooling.preview.Preview
 import com.example.dukkanapp.R
-import com.example.dukkanapp.core.common.text.asString
 import com.example.dukkanapp.core.common.components.buttons.AppButton
-import com.example.dukkanapp.core.common.components.display.AppProgressBar
-import com.example.dukkanapp.core.common.components.banner.AppMessageBanner
+import com.example.dukkanapp.core.common.components.buttons.AppPromptLink
+import com.example.dukkanapp.core.common.components.display.AppStepIndicator
+import com.example.dukkanapp.core.common.components.feedback.AppToastState
+import com.example.dukkanapp.core.common.components.feedback.rememberAppToastState
 import com.example.dukkanapp.core.common.components.scaffold.AppScaffold
 import com.example.dukkanapp.core.common.components.selection.AppCheckbox
 import com.example.dukkanapp.core.common.components.textfield.AppFieldStatus
-import com.example.dukkanapp.core.common.components.textfield.AppPasswordTextField
 import com.example.dukkanapp.core.common.components.textfield.AppPasswordStrength
+import com.example.dukkanapp.core.common.components.textfield.AppPasswordTextField
 import com.example.dukkanapp.core.common.components.textfield.AppTextField
+import com.example.dukkanapp.core.common.text.asString
 import com.example.dukkanapp.core.theme.AppDimens
-import com.example.dukkanapp.core.utils.constants.AppIcons
+import com.example.dukkanapp.core.theme.AppPreviews
 import com.example.dukkanapp.core.theme.AppTheme
-import com.example.dukkanapp.features.auth.presentation.components.common.AppAuthFooterLink
-import com.example.dukkanapp.features.auth.presentation.components.common.AppAuthHeader
+import com.example.dukkanapp.core.utils.constants.AppIcons
 import com.example.dukkanapp.features.auth.presentation.components.common.AuthFormColumn
+import com.example.dukkanapp.features.auth.presentation.components.common.AuthHeader
 import com.example.dukkanapp.features.auth.presentation.components.common.AuthHeaderLogo
 import com.example.dukkanapp.features.auth.presentation.components.common.legalText
 import com.example.dukkanapp.features.auth.presentation.logic.signup.SignUpIntent
 import com.example.dukkanapp.features.auth.presentation.logic.signup.SignUpUiState
 
+/** Sign-up is step 1 of 2; email verification is step 2 (Figma 02.3 "1/2", 02.6 "2/2"). */
+internal const val SIGN_UP_TOTAL_STEPS = 2
 private const val SIGN_UP_STEP = 1
-private const val SIGN_UP_TOTAL_STEPS = 2
 
+/** Figma 02.3 · Sign up. */
 @Composable
 fun SignUpScreenContent(
     state: SignUpUiState,
     onIntent: (SignUpIntent) -> Unit,
+    toastState: AppToastState,
 ) {
     val focusManager = LocalFocusManager.current
-
     AppScaffold(
-        onNavigateBack = { onIntent(SignUpIntent.BackClicked) },
-        topBarActions = {
-            AppProgressBar(
-                progress = SIGN_UP_STEP.toFloat() / SIGN_UP_TOTAL_STEPS,
-                modifier = Modifier.weight(1f),
-            )
-            Text(
-                text = stringResource(R.string.signup_step, SIGN_UP_STEP, SIGN_UP_TOTAL_STEPS),
-                style = MaterialTheme.typography.labelMedium,
-                color = AppTheme.colors.textSecondary,
-            )
-        },
+        onNavigationBack = { onIntent(SignUpIntent.BackClicked) },
+        topBarActions = { AppStepIndicator(step = SIGN_UP_STEP, totalSteps = SIGN_UP_TOTAL_STEPS) },
+        toastState = toastState,
     ) { padding ->
         AuthFormColumn(padding = padding) {
-            Spacer(Modifier.height(AppDimens.space24))
-            AppAuthHeader(
+            Spacer(Modifier.height(AppDimens.space20))
+            AuthHeader(
                 title = stringResource(R.string.signup_title),
                 subtitle = stringResource(R.string.signup_subtitle),
                 logo = AuthHeaderLogo.Tile(icon = AppIcons.UserPlus),
             )
             Spacer(Modifier.height(AppDimens.space24))
-
-            state.generalError?.let { error ->
-                AppMessageBanner(message = error.asString())
-                Spacer(Modifier.height(AppDimens.space16))
-            }
 
             AppTextField(
                 value = state.fullName,
@@ -923,10 +1490,7 @@ fun SignUpScreenContent(
                 helperText = state.fullNameError?.asString(),
                 status = if (state.fullNameError != null) AppFieldStatus.Error else AppFieldStatus.Default,
                 enabled = !state.isLoading,
-                keyboardOptions = KeyboardOptions(
-                    capitalization = KeyboardCapitalization.Words,
-                    imeAction = ImeAction.Next,
-                ),
+                keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words, imeAction = ImeAction.Next),
                 keyboardActions = KeyboardActions(onNext = { focusManager.moveFocus(FocusDirection.Down) }),
             )
             Spacer(Modifier.height(AppDimens.space16))
@@ -952,20 +1516,16 @@ fun SignUpScreenContent(
                 value = state.password,
                 onValueChange = { onIntent(SignUpIntent.PasswordChanged(it)) },
                 label = stringResource(R.string.label_password),
-                placeholder = stringResource(R.string.auth_password_placeholder),
+                placeholder = stringResource(R.string.label_password),
                 helperText = state.passwordError?.asString(),
                 status = if (state.passwordError != null) AppFieldStatus.Error else AppFieldStatus.Default,
                 enabled = !state.isLoading,
                 keyboardActions = KeyboardActions(onDone = { focusManager.clearFocus() }),
             )
-            if (state.passwordError == null) {
-                AppPasswordStrength(
-                    password = state.password,
-                    modifier = Modifier.padding(top = AppDimens.space12),
-                )
+            if (state.passwordError == null && state.password.isNotEmpty()) {
+                AppPasswordStrength(password = state.password, modifier = Modifier.padding(top = AppDimens.space8))
             }
-            Spacer(Modifier.height(AppDimens.space16))
-
+            Spacer(Modifier.height(AppDimens.space12))
             AppCheckbox(
                 checked = state.acceptedTerms,
                 onCheckedChange = { onIntent(SignUpIntent.AcceptTermsChanged(it)) },
@@ -974,6 +1534,7 @@ fun SignUpScreenContent(
                     onTermsClick = { onIntent(SignUpIntent.TermsClicked) },
                     onPrivacyClick = { onIntent(SignUpIntent.PrivacyClicked) },
                 ),
+                enabled = !state.isLoading,
             )
             state.termsError?.let { error ->
                 Text(
@@ -987,6 +1548,7 @@ fun SignUpScreenContent(
                 checked = state.marketingOptIn,
                 onCheckedChange = { onIntent(SignUpIntent.MarketingOptInChanged(it)) },
                 label = stringResource(R.string.signup_marketing_opt_in),
+                enabled = !state.isLoading,
             )
             Spacer(Modifier.height(AppDimens.space16))
             AppButton(
@@ -1000,18 +1562,22 @@ fun SignUpScreenContent(
                 modifier = Modifier.fillMaxWidth(),
             )
 
-            Spacer(Modifier.weight(1f).heightIn(min = AppDimens.space24))
+            Spacer(
+                Modifier
+                    .weight(1f)
+                    .heightIn(min = AppDimens.space24),
+            )
 
-            AppAuthFooterLink(
-                promptText = stringResource(R.string.auth_already_have_account),
-                actionText = stringResource(R.string.action_log_in),
-                onActionClick = { onIntent(SignUpIntent.LoginClicked) },
+            AppPromptLink(
+                prompt = stringResource(R.string.auth_already_have_account),
+                action = stringResource(R.string.action_log_in),
+                onClick = { onIntent(SignUpIntent.LoginClicked) },
             )
         }
     }
 }
 
-@Preview(showBackground = true, widthDp = 393, heightDp = 852)
+@AppPreviews
 @Composable
 private fun SignUpPreview() {
     AppTheme {
@@ -1023,202 +1589,402 @@ private fun SignUpPreview() {
                 acceptedTerms = true,
             ),
             onIntent = {},
+            toastState = rememberAppToastState(),
         )
     }
 }
 ```
 
-> **Why is the terms checkbox required but not disabling the button?** A disabled "Create account" gives no reason. Keeping it enabled and showing "Please accept the Terms to continue" under the checkbox tells the user what to do. The same rule applies to every form: **validate on submit and say why**.
-
 ---
 
-## 6. Forgot password (Figma 02.4)
+## 6. Forgot password (02.4)
 
-**Background:** `AuroraShort` + back. **Header:** `Tile(AppIcons.Lock)`, start aligned, "Reset your password" / "We'll email you a secure link to set a new one."
+| y | Element | Component and tokens |
+|---|---|---|
+| 58 | ← back | plain background |
+| 124 | tile `lock` | `AuthHeader(Tile(Lock))` |
+| 188 / 224 | "Reset your password" / "We'll email you a secure link to set a new one." | |
+| 266 | Email | `AppTextField` |
+| 368 | *(after sending)* ✉ **Check your inbox** · Link sent to … · It expires in 1 hour. | `AppNoticeCard(Success)` |
+| 466 | *(before)* Send reset link → / *(after)* ✉ Open email app | `AppButton(Primary)` |
+| 533 | *(after)* Didn't get it? 🕑 Resend in 0:42 → ↻ Resend link | `ResendPrompt` |
+| 730 | toast ✓ **Reset link sent** | `AppToastHost(placement = Bottom)` |
 
-| State | Content |
-|---|---|
-| Form (`isLinkSent = false`) | Email `AppTextField` (`mail`). `AppButton(Primary)` "Send reset link" |
-| Sent (`isLinkSent = true`) | The email field stays (read-only, Default). Below it a **success card**: `successSoft` fill, radius `radiusLg`, padding `space16`, `circle-check` in `success`, title "Check your inbox" (`titleSmall`, `successText`), "Link sent to {email}" + "It expires in 1 hour." (`bodySmall`, `textSecondary`). Then `AppButton(Primary)` "Open email app" with leading `mail`. Then a centered row "Didn't get it? **Resend in 0:42**": a Ghost button that is disabled while the countdown runs, and enabled with the text "Resend" when it reaches 0 |
+The names are **Forgot**Password everywhere now (the old files said "Forget").
 
-**State additions:** `isLinkSent: Boolean`, `resendSecondsLeft: Int`. **Intents:** `SendLinkClicked`, `ResendClicked`, `OpenEmailAppClicked`. **Effect:** `OpenEmailApp`.
-
-The countdown is the same 60 s pattern as the auth guide's verification screen. Reuse it: a `Job` in the ViewModel that ticks `resendSecondsLeft` down with `delay(1_000)`.
-
-Open the user's mail app (screen side, because it is an Android `Intent`):
+### `logic/forgotpassword/ForgotPasswordUiState.kt`
 
 ```kotlin
-is ForgetPasswordEffect.OpenEmailApp -> {
-    val intent = Intent(Intent.ACTION_MAIN)
-        .addCategory(Intent.CATEGORY_APP_EMAIL)
-        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-    try {
-        context.startActivity(intent)
-    } catch (_: ActivityNotFoundException) {
-        // No mail app installed: show the info banner instead of crashing.
+package com.example.dukkanapp.features.auth.presentation.logic.forgotpassword
+
+import com.example.dukkanapp.core.common.text.AppUiText
+
+/**
+ * Figma 02.4 has two moments: before sending (email + "Send reset link") and after
+ * ([isLinkSent]: green "Check your inbox" card, "Open email app", resend countdown).
+ */
+data class ForgotPasswordUiState(
+    val email: String = "",
+    val emailError: AppUiText? = null,
+    val isSending: Boolean = false,
+    val isLinkSent: Boolean = false,
+    val resendCooldownSeconds: Int = 0,
+) {
+    val canResend: Boolean get() = !isSending && resendCooldownSeconds == 0
+}
+```
+
+### `logic/forgotpassword/ForgotPasswordIntent.kt`
+
+```kotlin
+package com.example.dukkanapp.features.auth.presentation.logic.forgotpassword
+
+sealed interface ForgotPasswordIntent {
+    data class EmailChanged(val email: String) : ForgotPasswordIntent
+    data object SendLinkClicked : ForgotPasswordIntent
+    data object ResendClicked : ForgotPasswordIntent
+    data object OpenEmailAppClicked : ForgotPasswordIntent
+
+    /** The screen tried to open a mail app and the device has none. */
+    data object EmailAppUnavailable : ForgotPasswordIntent
+    data object BackClicked : ForgotPasswordIntent
+}
+```
+
+### `logic/forgotpassword/ForgotPasswordEffect.kt`
+
+```kotlin
+package com.example.dukkanapp.features.auth.presentation.logic.forgotpassword
+
+import com.example.dukkanapp.core.common.components.feedback.AppToastMessage
+
+sealed interface ForgotPasswordEffect {
+    data object NavigateBack : ForgotPasswordEffect
+
+    /** Needs a Context, so the screen does it, not the ViewModel. */
+    data object OpenEmailApp : ForgotPasswordEffect
+    data class ShowToast(val message: AppToastMessage) : ForgotPasswordEffect
+}
+```
+
+### `logic/forgotpassword/ForgotPasswordViewModel.kt`
+
+```kotlin
+package com.example.dukkanapp.features.auth.presentation.logic.forgotpassword
+
+import androidx.lifecycle.viewModelScope
+import com.example.dukkanapp.R
+import com.example.dukkanapp.core.common.components.feedback.AppToastMessage
+import com.example.dukkanapp.core.common.components.feedback.AppToastType
+import com.example.dukkanapp.core.common.mvi.AppViewModel
+import com.example.dukkanapp.core.common.text.AppUiText
+import com.example.dukkanapp.core.error.ui.toUiText
+import com.example.dukkanapp.features.auth.domain.validation.AuthFormValidator
+import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import javax.inject.Inject
+
+@HiltViewModel
+class ForgotPasswordViewModel @Inject constructor() :
+    AppViewModel<ForgotPasswordUiState, ForgotPasswordIntent, ForgotPasswordEffect>(
+        initialState = ForgotPasswordUiState(),
+    ) {
+    private var cooldownJob: Job? = null
+
+    override fun onIntent(intent: ForgotPasswordIntent) {
+        when (intent) {
+            // Editing the email after sending starts over: the old link was for the old address.
+            is ForgotPasswordIntent.EmailChanged ->
+                setState { copy(email = intent.email, emailError = null, isLinkSent = false) }
+            ForgotPasswordIntent.SendLinkClicked -> sendLink()
+            ForgotPasswordIntent.ResendClicked -> if (currentState.canResend) sendLink()
+            ForgotPasswordIntent.OpenEmailAppClicked -> sendEffect(ForgotPasswordEffect.OpenEmailApp)
+            ForgotPasswordIntent.EmailAppUnavailable -> sendEffect(
+                ForgotPasswordEffect.ShowToast(
+                    AppToastMessage(AppUiText.Res(R.string.email_verification_no_email_app), AppToastType.Error),
+                ),
+            )
+            ForgotPasswordIntent.BackClicked -> sendEffect(ForgotPasswordEffect.NavigateBack)
+        }
+    }
+
+    private fun sendLink() {
+        val current = currentState
+        if (current.isSending) return
+
+        val email = current.email.trim()
+        val emailError = AuthFormValidator.validateEmail(email)
+        if (emailError != null) {
+            setState { copy(emailError = emailError.toUiText()) }
+            return
+        }
+
+        setState { copy(isSending = true) }
+        viewModelScope.launch {
+            // TODO(firebase): sendPasswordResetEmail(email)
+            //   .onFailure { failure -> sendEffect(ForgotPasswordEffect.ShowToast(failure.toToastMessage())); return }
+            setState { copy(isSending = false, isLinkSent = true) }
+            sendEffect(
+                ForgotPasswordEffect.ShowToast(
+                    AppToastMessage(
+                        title = AppUiText.Res(R.string.forgot_toast_title),
+                        subtitle = AppUiText.Res(R.string.forgot_sent_body, listOf(email)),
+                        type = AppToastType.Success,
+                    ),
+                ),
+            )
+            startResendCooldown()
+        }
+    }
+
+    private fun startResendCooldown() {
+        cooldownJob?.cancel()
+        cooldownJob = viewModelScope.launch {
+            for (seconds in RESEND_COOLDOWN_SECONDS downTo 1) {
+                setState { copy(resendCooldownSeconds = seconds) }
+                delay(ONE_SECOND_MS)
+            }
+            setState { copy(resendCooldownSeconds = 0) }
+        }
+    }
+
+    private companion object {
+        const val RESEND_COOLDOWN_SECONDS = 60
+        const val ONE_SECOND_MS = 1_000L
     }
 }
 ```
 
-When the screen sends the `OpenEmailApp` effect, this code tries to open the user's email app.
+> **The old ViewModel had no `@HiltViewModel` / `@Inject constructor()`** but the screen created it with `hiltViewModel()`: that crashes at runtime.
 
-**Step by step:**
+### `screens/ForgotPasswordScreen.kt`
 
-1. **`is ForgetPasswordEffect.OpenEmailApp ->`** The ViewModel sent the "open email app" event, probably when the user tapped a button like "Open email app" after asking for a password reset link.
-    
-2. **`Intent(Intent.ACTION_MAIN)`** This creates a request to Android that says "launch an app's main screen."
-    
-3. **`.addCategory(Intent.CATEGORY_APP_EMAIL)`** This says which kind of app to launch: an email app, such as Gmail or Outlook.
-    
-4. **`.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)`** The email app opens as its own separate app instead of inside your app. Android also needs this flag when `context` isn't an Activity.
-    
-5. **`context.startActivity(intent)`** This asks Android to actually open the app.
-    
-6. **`try { ... } catch (_: ActivityNotFoundException)`** If the phone has no email app, Android throws an error, and without this `catch` your app would crash. Here the error is caught and ignored, so nothing happens and the app keeps running.
-    
+```kotlin
+package com.example.dukkanapp.features.auth.presentation.screens
 
-**In one sentence:** open the user's email app so they can check their inbox for the reset link, and don't crash if there's no email app.
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.platform.LocalContext
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.example.dukkanapp.core.common.components.feedback.rememberAppToastState
+import com.example.dukkanapp.core.common.components.feedback.show
+import com.example.dukkanapp.core.common.mvi.AppCollectEffect
+import com.example.dukkanapp.core.utils.extension.openEmailApp
+import com.example.dukkanapp.features.auth.presentation.components.forgotpassword.ForgotPasswordScreenContent
+import com.example.dukkanapp.features.auth.presentation.logic.forgotpassword.ForgotPasswordEffect
+import com.example.dukkanapp.features.auth.presentation.logic.forgotpassword.ForgotPasswordIntent
+import com.example.dukkanapp.features.auth.presentation.logic.forgotpassword.ForgotPasswordViewModel
 
-**Note:** The comment in the `catch` says it should "show the info banner", but the block is empty, so it doesn't show anything yet. If you want a banner, you need to add the code that shows it, for example by updating the state or showing a message.
-`AppAccountRecoveryHeader` and `AppAccountRecoveryFooter` are replaced by `AppAuthHeader(Tile(Lock))` and `AppAuthFooterLink`.
+@Composable
+fun ForgotPasswordScreen(
+    onNavigateBack: () -> Unit,
+    viewModel: ForgotPasswordViewModel = hiltViewModel(),
+) {
+    val state by viewModel.state.collectAsStateWithLifecycle()
+    val toastState = rememberAppToastState()
+    val context = LocalContext.current
+
+    AppCollectEffect(viewModel.effect) { effect ->
+        when (effect) {
+            ForgotPasswordEffect.NavigateBack -> onNavigateBack()
+            ForgotPasswordEffect.OpenEmailApp ->
+                if (!context.openEmailApp()) viewModel.onIntent(ForgotPasswordIntent.EmailAppUnavailable)
+            is ForgotPasswordEffect.ShowToast -> toastState.show(effect.message, context)
+        }
+    }
+
+    ForgotPasswordScreenContent(state = state, onIntent = viewModel::onIntent, toastState = toastState)
+}
+```
+
+### `components/forgotpassword/ForgotPasswordScreenContent.kt`
+
+```kotlin
+package com.example.dukkanapp.features.auth.presentation.components.forgotpassword
+
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardType
+import com.example.dukkanapp.R
+import com.example.dukkanapp.core.common.components.buttons.AppButton
+import com.example.dukkanapp.core.common.components.feedback.AppNoticeCard
+import com.example.dukkanapp.core.common.components.feedback.AppNoticeTone
+import com.example.dukkanapp.core.common.components.feedback.AppToastPlacement
+import com.example.dukkanapp.core.common.components.feedback.AppToastState
+import com.example.dukkanapp.core.common.components.feedback.rememberAppToastState
+import com.example.dukkanapp.core.common.components.scaffold.AppScaffold
+import com.example.dukkanapp.core.common.components.textfield.AppFieldStatus
+import com.example.dukkanapp.core.common.components.textfield.AppTextField
+import com.example.dukkanapp.core.common.text.asString
+import com.example.dukkanapp.core.theme.AppDimens
+import com.example.dukkanapp.core.theme.AppPreviews
+import com.example.dukkanapp.core.theme.AppTheme
+import com.example.dukkanapp.core.utils.constants.AppIcons
+import com.example.dukkanapp.features.auth.presentation.components.common.AuthFormColumn
+import com.example.dukkanapp.features.auth.presentation.components.common.AuthHeader
+import com.example.dukkanapp.features.auth.presentation.components.common.AuthHeaderLogo
+import com.example.dukkanapp.features.auth.presentation.components.common.ResendPrompt
+import com.example.dukkanapp.features.auth.presentation.logic.forgotpassword.ForgotPasswordIntent
+import com.example.dukkanapp.features.auth.presentation.logic.forgotpassword.ForgotPasswordUiState
+
+/**
+ * Figma 02.4 · Forgot password. The success toast sits at the bottom, so it doesn't cover the
+ * "Check your inbox" card it confirms.
+ */
+@Composable
+fun ForgotPasswordScreenContent(
+    state: ForgotPasswordUiState,
+    onIntent: (ForgotPasswordIntent) -> Unit,
+    toastState: AppToastState,
+) {
+    val focusManager = LocalFocusManager.current
+    AppScaffold(
+        onNavigationBack = { onIntent(ForgotPasswordIntent.BackClicked) },
+        toastState = toastState,
+        toastPlacement = AppToastPlacement.Bottom,
+    ) { padding ->
+        AuthFormColumn(padding = padding) {
+            Spacer(Modifier.height(AppDimens.space20))
+            AuthHeader(
+                title = stringResource(R.string.forgot_title),
+                subtitle = stringResource(R.string.forgot_subtitle),
+                logo = AuthHeaderLogo.Tile(icon = AppIcons.Lock),
+            )
+            Spacer(Modifier.height(AppDimens.space24))
+            AppTextField(
+                value = state.email,
+                onValueChange = { onIntent(ForgotPasswordIntent.EmailChanged(it)) },
+                label = stringResource(R.string.label_email),
+                placeholder = stringResource(R.string.auth_email_placeholder),
+                leadingIcon = painterResource(AppIcons.Mail),
+                helperText = state.emailError?.asString(),
+                status = if (state.emailError != null) AppFieldStatus.Error else AppFieldStatus.Default,
+                enabled = !state.isSending,
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email, imeAction = ImeAction.Send),
+                keyboardActions = KeyboardActions(onSend = {
+                    focusManager.clearFocus()
+                    onIntent(ForgotPasswordIntent.SendLinkClicked)
+                }),
+            )
+            AnimatedVisibility(visible = state.isLinkSent) {
+                AppNoticeCard(
+                    title = stringResource(R.string.forgot_sent_title),
+                    icon = AppIcons.Mail,
+                    tone = AppNoticeTone.Success,
+                    lines = listOf(
+                        stringResource(R.string.forgot_sent_body, state.email.trim()),
+                        stringResource(R.string.forgot_sent_expiry),
+                    ),
+                    modifier = Modifier.padding(top = AppDimens.space24),
+                )
+            }
+            Spacer(Modifier.height(AppDimens.space24))
+            if (state.isLinkSent) {
+                SentActions(state = state, onIntent = onIntent)
+            } else {
+                AppButton(
+                    text = stringResource(R.string.forgot_send_link),
+                    onClick = {
+                        focusManager.clearFocus()
+                        onIntent(ForgotPasswordIntent.SendLinkClicked)
+                    },
+                    trailingIcon = painterResource(AppIcons.ArrowRight),
+                    isLoading = state.isSending,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
+        }
+    }
+}
+
+/** After sending: "Open email app" and the resend countdown. */
+@Composable
+private fun SentActions(state: ForgotPasswordUiState, onIntent: (ForgotPasswordIntent) -> Unit) {
+    Column {
+        AppButton(
+            text = stringResource(R.string.action_open_email_app),
+            onClick = { onIntent(ForgotPasswordIntent.OpenEmailAppClicked) },
+            leadingIcon = painterResource(AppIcons.Mail),
+            modifier = Modifier.fillMaxWidth(),
+        )
+        Spacer(Modifier.height(AppDimens.space8))
+        ResendPrompt(
+            cooldownSeconds = state.resendCooldownSeconds,
+            onResend = { onIntent(ForgotPasswordIntent.ResendClicked) },
+            enabled = !state.isSending,
+        )
+    }
+}
+
+@AppPreviews
+@Composable
+private fun ForgotPasswordSentPreview() {
+    AppTheme {
+        ForgotPasswordScreenContent(
+            state = ForgotPasswordUiState(email = "amira.bensalah@gmail.com", isLinkSent = true, resendCooldownSeconds = 42),
+            onIntent = {},
+            toastState = rememberAppToastState(),
+        )
+    }
+}
+```
 
 ---
 
-## 7. Email verification (Figma 02.6 + 02.7, sign-up step 2/2)
+## 7. Verify email (02.6 / 02.7)
 
-Figma now designs this screen in two states: **02.6 Verify your email** (just sent) and **02.7 Not verified yet** (the user tapped "I've verified" too early). Figma's note: "Firebase `sendEmailVerification()` → `user.reload()` on 'I've verified'; resend unlocks after 60 s." That's exactly the auth guide's `EmailVerificationViewModel` (guide §11), so we keep its logic and add three small things.
-
-### Layout (393 × 852 frame, measured)
-
-| y | Element | Component |
+| y | 02.6 Verify your email | 02.7 Not verified yet |
 |---|---|---|
-| 0–260 | aurora compact | `AppScaffold(background = AuroraCompact)` |
-| 58 | back · progress · "2/2" (12 Bold `textSecondary`, at the end) | `onNavigateBack` + `topBarActions = { AppProgressBar(1f, weight 1f); Text("2/2") }` |
-| 124 | 48 dp brand tile with white `mail` | `AppAuthHeader(logo = Tile(AppIcons.Mail))`, start aligned |
-| 190 / 225 | "Verify your email" (24 ExtraBold) / "We sent a verification link to your inbox." (13 Medium `textSecondary`) | (header) |
-| 262 | **Sent-to card** 353 × 60, `field` fill, radius `radiusMd`: 36 dp white icon tile (`mail`), "Sent to" (11 SemiBold `textSecondary`) over the email (14 Bold `textPrimary`), "Change" (12.5 Bold `brand`) at the end | `SentToCard` |
-| 342 | **02.6 Steps card** 353 × 184, `card` fill, radius `radiusCard`, `shadows.card`: three rows, each a 28 dp `brandSoft` circle with the number (12.5 ExtraBold `brandSoftText`), a title (13.5 Bold) and a subtitle (11.5 Medium `textSecondary`) | `StepsCard` |
-| 350 | **02.7 Not-verified card** 353 × 58, `card`, `shadows.card`: 28 dp `errorSoft` circle with `circle-alert` in `error`, "Your email isn't verified yet" (13 Bold) / "Open the link we sent, then tap I've verified." (11.5 Medium) | `NotVerifiedCard` |
-| 428 | **02.7 Help card** 353 × 98, `card`, `shadows.card`: "Can't find it?" (13.5 Bold) / "Check Spam or Promotions, or search “Dukkan”." / "Links expire after 24 hours." (12 Medium `textSecondary`) | `HelpCard` |
-| 640 | "Open email app" | `AppButton(Primary, leadingIcon = Mail)` |
-| 704 | "I've verified" | `AppButton(Outline, isLoading = state.isChecking)` |
-| 777 | "Didn't get it?" (13 Medium `textSecondary`) + "Resend in 0:60" (13 Bold `textTertiary`, while counting) / "Resend link" (13 Bold `brand`, when available) | `ResendRow` |
+| 58 | ← back · progress full · 2/2 | same |
+| 124 | tile `mail-check` | same |
+| 189 / 224 | "Verify your email" / "We sent a verification link to your inbox." | same |
+| 262 | **Sent to** card: ✉ + "Sent to" + email + **Change** (`field` pill) | same |
+| 342 | **Steps** card: ① Open the email from Dukkan · ② Tap "Verify my email" · ③ Come back and tap I've verified | **Inline alert (Error)** in place: ⓘ Your email isn't verified yet · Open the link we sent, then tap I've verified. · × + **Can't find it?** card |
+| 640 | ✉ Open email app (`mail-open`) | same |
+| 704 | ✓ I've verified (Outline) | same |
+| 776 | Didn't get it? 🕑 Resend in 0:60 | Didn't get it? ↻ **Resend link** |
 
-Figma's own steps: link valid **24 hours**, "We'll take you to Home". Firebase's default verification link lifetime is set in the console; keep the copy in sync if you change it.
+Figma: *sendEmailVerification() → user.reload() on "I've verified"; resend unlocks after 60 s*. The screen also re-checks on every resume (coming back from the mail app), silently.
 
-### State, intent, effect, ViewModel and screen (full code)
+> **Why an inline alert, not a toast?** It explains the state of the screen and must stay next to the help card, so it replaces the steps card, has no timer, and its × goes back to 02.6 (Figma DS 4.4 `Inline alert`). Transient messages ("Verification email sent", "No email app") are floating toasts.
 
-These are the complete files: the auth guide §11 code with the Figma 02.6 / 02.7 changes already merged in. Copy them as they are, no need to open the guide.
-
-What changed compared to guide §11:
-
-| Directive / Figma action | Name | Change |
-|---|---|---|
-| Open email app | `OpenEmailAppClicked` | none |
-| I've verified | `CheckClicked` | when not verified, set `isNotVerified = true` (shows the 02.7 card) instead of a message banner |
-| Resend | `ResendClicked` | also clears `isNotVerified` |
-| Change (email) | **new** `ChangeEmailClicked` | signs out, then `NavigateToSignUp` (a typo in the email can only be fixed by signing up again) |
-| Back | **new** `BackClicked` | same as `UseAnotherAccountClicked`: sign out, go to Welcome |
-| Verified | `NavigateToHome` / **new** `NavigateToAllSet` | a brand-new account (`emailJustSent == true`) goes to **All set** (§8) first; an older account goes straight to Home |
-| resend countdown | `resendCooldownSeconds` | none (it's the "resendSecondsLeft" of Figma) |
-
-#### `EmailVerificationUiState.kt`
-
-**File:** `features/auth/presentation/logic/emailverification/EmailVerificationUiState.kt`
+### `logic/emailverification/EmailVerificationUiState.kt`
 
 ```kotlin
 package com.example.dukkanapp.features.auth.presentation.logic.emailverification
 
-import com.example.dukkanapp.core.common.text.AppUiText
-
+/**
+ * [isNotVerified] switches Figma 02.6 (three steps) to 02.7 (error toast in place + "Can't find it?").
+ * Messages that come and go (resent, no mail app) are toasts: see [EmailVerificationEffect.ShowToast].
+ */
 data class EmailVerificationUiState(
     val email: String = "",
     val isChecking: Boolean = false,
     val isResending: Boolean = false,
     val isSigningOut: Boolean = false,
     val resendCooldownSeconds: Int = 0,
-    /** Figma 02.7: the user tapped "I've verified" but Firebase still says no. */
     val isNotVerified: Boolean = false,
-    val message: Message? = null,
 ) {
-    /** Text and tone together, so an error tone can never exist without its text. */
-    data class Message(val text: AppUiText, val isError: Boolean)
-
     val canResend: Boolean get() = !isResending && resendCooldownSeconds == 0
 }
 ```
 
-Each field holds one piece of information the screen uses to decide what to show:
-
-- **`email`**: the address the link was sent to. The screen shows it in the "Sent to" card.
-    
-- **`isChecking`**: `true` while the app asks Firebase "is this email verified now?" after the user taps "I've verified". While it's `true`, that button shows a loading spinner.
-    
-- **`isResending`**: `true` while the app is sending a new verification email. It stops the user from tapping "Resend" twice.
-    
-- **`isSigningOut`**: `true` while the app signs the user out, after "Back", "Change" or "Use a different account". It makes sure the sign-out only runs once if the user taps several times.
-    
-- **`resendCooldownSeconds`**: the countdown before "Resend" works again (60, 59, 58 … 0). While it's above 0 the screen shows "Resend in 0:45". At 0 it shows "Resend link". This stops users from spamming emails, which Firebase would block anyway.
-    
-- **`isNotVerified`**: `true` when the user tapped "I've verified" but hasn't clicked the link yet. The screen then shows the red "Your email isn't verified yet" card (Figma 02.7). It goes back to `false` when they tap "Resend".
-    
-- **`message`**: a short message banner, or `null` for no banner. It's used for:
-    
-    - success: "Email sent again" (`isError = false`)
-    - errors: no internet, no email app, and similar (`isError = true`)
-
-**In one sentence:** the state says what to display (email, countdown, which card), what is loading (checking, resending, signing out) and what message to show.
-#### `EmailVerificationIntent.kt`
-
-**File:** `features/auth/presentation/logic/emailverification/EmailVerificationIntent.kt`
-`   ScreenResumed` means "the screen is visible again". The screen sends it to the ViewModel every time it comes back to the front.
-
-**Why it exists:**
-
-1. The user is on the "Verify your email" screen.
-2. They tap "Open email app", which opens Gmail, so your app goes to the background.
-3. In Gmail they click the verification link.
-4. They come back to your app.
-
-At step 4 the screen is visible again. Android calls that moment **ON_RESUME**, so the screen sends `ScreenResumed` to the ViewModel.
-
-**What the ViewModel does with it:**
-
-It quietly checks with Firebase whether the email is verified now:
-
-- **Verified:** it goes straight to Home or All set, without the user tapping anything.
-- **Not verified yet:** nothing happens and no error is shown. That's why it's a _silent_ check.
-
-**Where it's sent from (in the Screen):**
-
-```kotlin
-LifecycleResumeEffect(Unit) {
-    viewModel.onIntent(EmailVerificationIntent.ScreenResumed)
-    onPauseOrDispose { }
-}
-```
-
-This also runs the first time the screen opens.
-
-**In one sentence:** when the user comes back to the app after clicking the link, the app notices on its own and moves on, so they don't need to tap "I've verified".
-`UseAnotherAccountClicked` is the intent the screen sends when the user taps a **"Use a different account"** button.
-
-**When a user needs it:**
-
-- They signed up with the wrong email, or with an email they can't open.
-- They want to log in with another account they already have.
-
-Either way they're stuck on this screen, because the app won't let them reach Home without verifying. This button is their way out.
-
-**What the ViewModel does:**
-
-```kotlin
-EmailVerificationIntent.UseAnotherAccountClicked -> signOutAndLeave()
-```
-
-1. It sets `isSigningOut = true`, so the sign-out can't run twice.
-2. It signs the user out of Firebase.
-3. It sends `NavigateToAuthOptions`, which takes the user to the Welcome screen.
+### `logic/emailverification/EmailVerificationIntent.kt`
 
 ```kotlin
 package com.example.dukkanapp.features.auth.presentation.logic.emailverification
@@ -1226,75 +1992,44 @@ package com.example.dukkanapp.features.auth.presentation.logic.emailverification
 sealed interface EmailVerificationIntent {
     /** Sent on every ON_RESUME, e.g. when the user comes back from their mail app. */
     data object ScreenResumed : EmailVerificationIntent
+
+    /** "I've verified". */
     data object CheckClicked : EmailVerificationIntent
     data object ResendClicked : EmailVerificationIntent
     data object OpenEmailAppClicked : EmailVerificationIntent
+
     /** The screen tried to open a mail app and the device has none. */
     data object EmailAppUnavailable : EmailVerificationIntent
-    data object UseAnotherAccountClicked : EmailVerificationIntent
-    /** "Change" on the Sent-to card. */
+
+    /** × on the 02.7 "isn't verified yet" toast: back to the steps of 02.6. */
+    data object NotVerifiedDismissed : EmailVerificationIntent
+
+    /** "Change" on the Sent-to card: the only way to fix a typo is to sign up again. */
     data object ChangeEmailClicked : EmailVerificationIntent
     data object BackClicked : EmailVerificationIntent
 }
 ```
 
-#### `EmailVerificationEffect.kt`
-`NavigateToAllSet` is the effect the ViewModel sends to tell the screen "go to the **All set** screen". It also carries the user's **first name**.
-
-**When it's sent:**
-
-When Firebase says the email is verified, and only for a **brand-new account**, meaning the user just signed up:
-
-```kotlin
-isVerified -> sendEffect(
-    if (emailJustSent) EmailVerificationEffect.NavigateToAllSet(firstName)
-    else EmailVerificationEffect.NavigateToHome
-)
-```
-
-- **New user** (just signed up): All set, then Home.
-- **Old user** (signed up before and is only verifying now): straight to Home.
-
-**What the All set screen is:**
-
-A welcome screen shown once after sign-up, like:
-
-> 🎉 **You're all set, Ahmed!** [Start shopping]
-
-**Why it carries `firstName`:**
-
-So the All set screen can greet the user by name. The ViewModel gets it from the full name entered at sign-up:
-
-```kotlin
-"Ahmed Ben Ali".substringBefore(" ")  // → "Ahmed"
-```
-
-**Why `data class` and not `data object`:**
-
-- `data object` is just a signal with no information, like `NavigateToHome`.
-- `data class` is a signal that also carries data, here the first name.
-
-**In one sentence:** once a new user verifies their email, it opens the welcome screen with their first name, before taking them to Home.
-
-**File:** `features/auth/presentation/logic/emailverification/EmailVerificationEffect.kt`
+### `logic/emailverification/EmailVerificationEffect.kt`
 
 ```kotlin
 package com.example.dukkanapp.features.auth.presentation.logic.emailverification
 
+import com.example.dukkanapp.core.common.components.feedback.AppToastMessage
+
 sealed interface EmailVerificationEffect {
     data object NavigateToHome : EmailVerificationEffect
-    /** Only for a brand-new account: All set (§8) is shown once, then Home. */
     data class NavigateToAllSet(val firstName: String) : EmailVerificationEffect
     data object NavigateToAuthOptions : EmailVerificationEffect
     data object NavigateToSignUp : EmailVerificationEffect
+
     /** Needs a Context, so the screen does it, not the ViewModel. */
     data object OpenEmailApp : EmailVerificationEffect
+    data class ShowToast(val message: AppToastMessage) : EmailVerificationEffect
 }
 ```
 
-#### `EmailVerificationViewModel.kt`
-
-**File:** `features/auth/presentation/logic/emailverification/EmailVerificationViewModel.kt`
+### `logic/emailverification/EmailVerificationViewModel.kt`
 
 ```kotlin
 package com.example.dukkanapp.features.auth.presentation.logic.emailverification
@@ -1304,18 +2039,11 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.viewModelScope
 import androidx.navigation.toRoute
 import com.example.dukkanapp.R
+import com.example.dukkanapp.core.common.components.feedback.AppToastMessage
+import com.example.dukkanapp.core.common.components.feedback.AppToastType
 import com.example.dukkanapp.core.common.mvi.AppViewModel
 import com.example.dukkanapp.core.common.text.AppUiText
-import com.example.dukkanapp.core.error.AppFailure
-import com.example.dukkanapp.core.error.onFailure
-import com.example.dukkanapp.core.error.onSuccess
-import com.example.dukkanapp.core.error.ui.toUiText
 import com.example.dukkanapp.core.navigation.AppRoute
-import com.example.dukkanapp.features.auth.domain.usecase.CheckEmailVerificationUseCase
-import com.example.dukkanapp.features.auth.domain.usecase.GetCurrentUserUseCase
-import com.example.dukkanapp.features.auth.domain.usecase.SendEmailVerificationUseCase
-import com.example.dukkanapp.features.auth.domain.usecase.SignOutUseCase
-import com.example.dukkanapp.features.auth.presentation.logic.emailverification.EmailVerificationUiState.Message
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -1325,20 +2053,17 @@ import javax.inject.Inject
 @HiltViewModel
 class EmailVerificationViewModel @Inject constructor(
     savedStateHandle: SavedStateHandle,
-    getCurrentUser: GetCurrentUserUseCase,
-    private val checkEmailVerification: CheckEmailVerificationUseCase,
-    private val sendEmailVerification: SendEmailVerificationUseCase,
-    private val signOut: SignOutUseCase,
 ) : AppViewModel<EmailVerificationUiState, EmailVerificationIntent, EmailVerificationEffect>(
-    initialState = EmailVerificationUiState(email = getCurrentUser()?.email.orEmpty())
+    initialState = EmailVerificationUiState(
+        // TODO(firebase): read it from GetCurrentUserUseCase()?.email instead of the route.
+        email = savedStateHandle.toRoute<AppRoute.EmailVerificationScreen>().email,
+    ),
 ) {
     /** True when sign-up has just sent the email, i.e. a brand-new account. */
-    private val emailJustSent =
-        savedStateHandle.toRoute<AppRoute.EmailVerificationScreen>().emailJustSent
+    private val emailJustSent = savedStateHandle.toRoute<AppRoute.EmailVerificationScreen>().emailJustSent
 
-    /** "Ahmed Ben Ali" -> "Ahmed", for the All set greeting. */
-    private val firstName =
-        getCurrentUser()?.displayName.orEmpty().substringBefore(" ")
+    /** "Amira Ben Salah" → "Amira", for the All set greeting. TODO(firebase): currentUser.displayName. */
+    private val firstName = ""
 
     private var checkJob: Job? = null
     private var cooldownJob: Job? = null
@@ -1355,72 +2080,61 @@ class EmailVerificationViewModel @Inject constructor(
             EmailVerificationIntent.ResendClicked -> resend()
             EmailVerificationIntent.OpenEmailAppClicked -> sendEffect(EmailVerificationEffect.OpenEmailApp)
             EmailVerificationIntent.EmailAppUnavailable ->
-                showMessage(R.string.email_verification_no_email_app, isError = true)
-
-            EmailVerificationIntent.UseAnotherAccountClicked -> signOutAndLeave()
+                showToast(R.string.email_verification_no_email_app, AppToastType.Error)
+            EmailVerificationIntent.NotVerifiedDismissed -> setState { copy(isNotVerified = false) }
             EmailVerificationIntent.ChangeEmailClicked -> signOutAndLeave(toSignUp = true)
             EmailVerificationIntent.BackClicked -> signOutAndLeave()
         }
     }
 
     /**
-     * [silent] = automatic check on resume: only navigates, never shows a message.
+     * [silent] = automatic check on resume: only navigates, never shows 02.7.
      * One check at a time: a resume during a manual check doesn't start a second one.
      */
     private fun checkVerification(silent: Boolean) {
         if (checkJob?.isActive == true) return
-        if (!silent) setState { copy(isChecking = true, message = null) }
+        if (!silent) setState { copy(isChecking = true) }
 
         checkJob = viewModelScope.launch {
-            checkEmailVerification()
-                .onSuccess { isVerified ->
-                    when {
-                        isVerified -> sendEffect(
-                            if (emailJustSent) EmailVerificationEffect.NavigateToAllSet(firstName)
-                            else EmailVerificationEffect.NavigateToHome
-                        )
-                        // Figma 02.7: show the "isn't verified yet" card, not a banner.
-                        !silent -> setState { copy(isNotVerified = true) }
-                    }
-                }
-                .onFailure { failure -> handleFailure(failure, silent) }
+            // TODO(firebase): checkEmailVerification()
+            //   .onSuccess { isVerified -> … same `when` as below … }
+            //   .onFailure { failure -> handleFailure(failure, silent) }
+            val isVerified = false
+            when {
+                isVerified -> sendEffect(
+                    if (emailJustSent) EmailVerificationEffect.NavigateToAllSet(firstName)
+                    else EmailVerificationEffect.NavigateToHome,
+                )
+                // Figma 02.7: the error toast replaces the steps card.
+                !silent -> setState { copy(isNotVerified = true) }
+            }
             setState { copy(isChecking = false) }
         }
     }
 
     private fun resend() {
         if (!currentState.canResend) return
-        // A new link is on its way: go back from 02.7 to 02.6.
-        setState { copy(isResending = true, message = null, isNotVerified = false) }
+        // A new link is on its way: back from 02.7 to 02.6.
+        setState { copy(isResending = true, isNotVerified = false) }
 
         viewModelScope.launch {
-            sendEmailVerification()
-                .onSuccess {
-                    showMessage(R.string.email_verification_resent_success, isError = false)
-                    startResendCooldown()
-                }
-                .onFailure { failure -> handleFailure(failure, silent = false) }
+            // TODO(firebase): sendEmailVerification().onFailure { failure -> … ShowToast(failure.toToastMessage()) }
+            showToast(R.string.email_verification_resent_success, AppToastType.Success)
+            startResendCooldown()
             setState { copy(isResending = false) }
         }
     }
 
-    private fun handleFailure(failure: AppFailure, silent: Boolean) {
-        when {
-            failure.meansAccountIsGone -> signOutAndLeave()
-            !silent -> setState { copy(message = Message(failure.toUiText(), isError = true)) }
-        }
-    }
-
-    /** [toSignUp] = "Change" email: the only way to fix a typo is to sign up again. */
+    /** Back and "Change" leave this screen signed out, so the auth flow starts clean. */
     private fun signOutAndLeave(toSignUp: Boolean = false) {
         if (currentState.isSigningOut) return
         setState { copy(isSigningOut = true) }
 
         viewModelScope.launch {
-            signOut()
+            // TODO(firebase): signOut()
             sendEffect(
                 if (toSignUp) EmailVerificationEffect.NavigateToSignUp
-                else EmailVerificationEffect.NavigateToAuthOptions
+                else EmailVerificationEffect.NavigateToAuthOptions,
             )
         }
     }
@@ -1436,18 +2150,8 @@ class EmailVerificationViewModel @Inject constructor(
         }
     }
 
-    private fun showMessage(@StringRes textRes: Int, isError: Boolean) =
-        setState { copy(message = Message(AppUiText.Res(textRes), isError)) }
-
-    /**
-     * reload() on a deleted account fails with USER_NOT_FOUND, which the mapper reports as
-     * InvalidCredentials. On this screen (no credentials typed) all three mean "account gone":
-     * staying here could never succeed.
-     */
-    private val AppFailure.meansAccountIsGone: Boolean
-        get() = this == AppFailure.Auth.SessionExpired ||
-                this == AppFailure.Auth.UserDisabled ||
-                this == AppFailure.Auth.InvalidCredentials
+    private fun showToast(@StringRes titleRes: Int, type: AppToastType) =
+        sendEffect(EmailVerificationEffect.ShowToast(AppToastMessage(AppUiText.Res(titleRes), type)))
 
     private companion object {
         const val RESEND_COOLDOWN_SECONDS = 60
@@ -1456,22 +2160,23 @@ class EmailVerificationViewModel @Inject constructor(
 }
 ```
 
-#### `EmailVerificationScreen.kt`
+> When you write the auth guide's use cases, inject them here (`GetCurrentUserUseCase`, `CheckEmailVerificationUseCase`, `SendEmailVerificationUseCase`, `SignOutUseCase`) and replace each `TODO(firebase)` with the call written next to it. The rest of the logic (one check at a time, cooldown, "account gone" → sign out) stays.
 
-**File:** `features/auth/presentation/screens/EmailVerificationScreen.kt`
+### `screens/EmailVerificationScreen.kt`
 
 ```kotlin
 package com.example.dukkanapp.features.auth.presentation.screens
 
-import android.content.ActivityNotFoundException
-import android.content.Intent
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.example.dukkanapp.core.common.components.feedback.rememberAppToastState
+import com.example.dukkanapp.core.common.components.feedback.show
 import com.example.dukkanapp.core.common.mvi.AppCollectEffect
+import com.example.dukkanapp.core.utils.extension.openEmailApp
 import com.example.dukkanapp.features.auth.presentation.components.emailverification.EmailVerificationScreenContent
 import com.example.dukkanapp.features.auth.presentation.logic.emailverification.EmailVerificationEffect
 import com.example.dukkanapp.features.auth.presentation.logic.emailverification.EmailVerificationIntent
@@ -1486,6 +2191,7 @@ fun EmailVerificationScreen(
     viewModel: EmailVerificationViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+    val toastState = rememberAppToastState()
     val context = LocalContext.current
 
     // Re-check whenever the user comes back to the app (e.g. after tapping the link in the mail app).
@@ -1500,54 +2206,303 @@ fun EmailVerificationScreen(
             is EmailVerificationEffect.NavigateToAllSet -> onNavigateToAllSet(effect.firstName)
             EmailVerificationEffect.NavigateToAuthOptions -> onNavigateToAuthOptions()
             EmailVerificationEffect.NavigateToSignUp -> onNavigateToSignUp()
-            EmailVerificationEffect.OpenEmailApp -> {
-                val intent = Intent.makeMainSelectorActivity(
-                    Intent.ACTION_MAIN,
-                    Intent.CATEGORY_APP_EMAIL
-                ).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                try {
-                    context.startActivity(intent)
-                } catch (_: ActivityNotFoundException) {
-                    // No mail app installed: the ViewModel shows a message instead of crashing.
-                    viewModel.onIntent(EmailVerificationIntent.EmailAppUnavailable)
-                }
-            }
+            EmailVerificationEffect.OpenEmailApp ->
+                if (!context.openEmailApp()) viewModel.onIntent(EmailVerificationIntent.EmailAppUnavailable)
+            is EmailVerificationEffect.ShowToast -> toastState.show(effect.message, context)
         }
     }
 
-    EmailVerificationScreenContent(
-        state = state,
-        onIntent = viewModel::onIntent
-    )
+    EmailVerificationScreenContent(state = state, onIntent = viewModel::onIntent, toastState = toastState)
 }
 ```
 
-#### `AppNavHost.kt`
-
-```kotlin
-composable<AppRoute.EmailVerificationScreen> {
-    EmailVerificationScreen(
-        onNavigateToHome = { navController.navigateAsRoot(AppRoute.HomeScreen) },
-        onNavigateToAllSet = { firstName ->
-            navController.navigateAsRoot(AppRoute.AllSetScreen(firstName))
-        },
-        onNavigateToAuthOptions = { navController.navigateAsRoot(AppRoute.AuthOptionsScreen) },
-        onNavigateToSignUp = { navController.navigateAsRoot(AppRoute.SignUpScreen) },
-    )
-}
-```
-
-Use your real route names if they differ (`HomeScreen`, `AuthOptionsScreen`, `AllSetScreen` comes from §8).
-
-> **Back arrow on Sign up after "Change":** `navigateAsRoot` leaves Sign up as the only screen, so `popBackStack()` has nowhere to go. Navigate to Welcome instead when there is no previous screen.
-
-### `EmailVerificationScreenContent.kt` (rewrite)
-
-**File:** `features/auth/presentation/components/emailverification/EmailVerificationScreenContent.kt`
+### `components/emailverification/EmailVerificationScreenContent.kt`
 
 ```kotlin
 package com.example.dukkanapp.features.auth.presentation.components.emailverification
 
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import com.example.dukkanapp.R
+import com.example.dukkanapp.core.common.components.buttons.AppButton
+import com.example.dukkanapp.core.common.components.display.AppStepIndicator
+import com.example.dukkanapp.core.common.components.feedback.AppNoticeCard
+import com.example.dukkanapp.core.common.components.feedback.AppInlineAlert
+import com.example.dukkanapp.core.common.components.feedback.AppInlineAlertType
+import com.example.dukkanapp.core.common.components.feedback.AppToastState
+import com.example.dukkanapp.core.common.components.feedback.rememberAppToastState
+import com.example.dukkanapp.core.common.components.scaffold.AppScaffold
+import com.example.dukkanapp.core.common.components.scaffold.AppScreenBackground
+import com.example.dukkanapp.core.theme.AppButtonVariant
+import com.example.dukkanapp.core.theme.AppDimens
+import com.example.dukkanapp.core.theme.AppPreviews
+import com.example.dukkanapp.core.theme.AppTheme
+import com.example.dukkanapp.core.utils.constants.AppIcons
+import com.example.dukkanapp.features.auth.presentation.components.common.AuthFormColumn
+import com.example.dukkanapp.features.auth.presentation.components.common.AuthHeader
+import com.example.dukkanapp.features.auth.presentation.components.common.AuthHeaderLogo
+import com.example.dukkanapp.features.auth.presentation.components.common.ResendPrompt
+import com.example.dukkanapp.features.auth.presentation.components.signup.SIGN_UP_TOTAL_STEPS
+import com.example.dukkanapp.features.auth.presentation.logic.emailverification.EmailVerificationIntent
+import com.example.dukkanapp.features.auth.presentation.logic.emailverification.EmailVerificationUiState
+
+/** Sign-up step 2 of 2. */
+private const val VERIFY_STEP = 2
+
+/** Figma 02.6 · Verify your email, and 02.7 · Not verified yet ([EmailVerificationUiState.isNotVerified]). */
+@Composable
+fun EmailVerificationScreenContent(
+    state: EmailVerificationUiState,
+    onIntent: (EmailVerificationIntent) -> Unit,
+    toastState: AppToastState,
+) {
+    AppScaffold(
+        background = AppScreenBackground.AuroraShort,
+        onNavigationBack = { onIntent(EmailVerificationIntent.BackClicked) },
+        topBarActions = { AppStepIndicator(step = VERIFY_STEP, totalSteps = SIGN_UP_TOTAL_STEPS) },
+        toastState = toastState,
+    ) { padding ->
+        AuthFormColumn(padding = padding) {
+            Spacer(Modifier.height(AppDimens.space20))
+            AuthHeader(
+                title = stringResource(R.string.verify_title),
+                subtitle = stringResource(R.string.verify_subtitle),
+                logo = AuthHeaderLogo.Tile(icon = AppIcons.MailCheck),
+            )
+            Spacer(Modifier.height(AppDimens.space24))
+            SentToCard(
+                email = state.email,
+                onChangeClick = { onIntent(EmailVerificationIntent.ChangeEmailClicked) },
+                enabled = !state.isSigningOut,
+            )
+            Spacer(Modifier.height(AppDimens.space20))
+
+            AnimatedContent(targetState = state.isNotVerified, label = "verifyHelp") { isNotVerified ->
+                if (isNotVerified) {
+                    NotVerifiedHelp(onDismiss = { onIntent(EmailVerificationIntent.NotVerifiedDismissed) })
+                } else {
+                    VerifySteps()
+                }
+            }
+
+            Spacer(
+                Modifier
+                    .weight(1f)
+                    .heightIn(min = AppDimens.space24),
+            )
+
+            AppButton(
+                text = stringResource(R.string.action_open_email_app),
+                onClick = { onIntent(EmailVerificationIntent.OpenEmailAppClicked) },
+                leadingIcon = painterResource(AppIcons.MailOpen),
+                modifier = Modifier.fillMaxWidth(),
+            )
+            Spacer(Modifier.height(AppDimens.space12))
+            AppButton(
+                text = stringResource(R.string.verify_i_have_verified),
+                onClick = { onIntent(EmailVerificationIntent.CheckClicked) },
+                variant = AppButtonVariant.Outline,
+                leadingIcon = painterResource(AppIcons.CircleCheck),
+                isLoading = state.isChecking,
+                modifier = Modifier.fillMaxWidth(),
+            )
+            Spacer(Modifier.height(AppDimens.space8))
+            ResendPrompt(
+                cooldownSeconds = state.resendCooldownSeconds,
+                onResend = { onIntent(EmailVerificationIntent.ResendClicked) },
+                enabled = !state.isResending,
+            )
+        }
+    }
+}
+
+/**
+ * 02.7: the Error inline alert (Figma 4.4) sits where the steps were. It explains the state of the
+ * screen, so it stays, has no timer and closes with ×. Then the "Can't find it?" tips.
+ */
+@Composable
+private fun NotVerifiedHelp(onDismiss: () -> Unit) {
+    Column(verticalArrangement = Arrangement.spacedBy(AppDimens.space16)) {
+        AppInlineAlert(
+            title = stringResource(R.string.verify_not_verified_title),
+            body = stringResource(R.string.verify_not_verified_body),
+            type = AppInlineAlertType.Error,
+            onClose = onDismiss,
+        )
+        AppNoticeCard(
+            title = stringResource(R.string.verify_help_title),
+            icon = AppIcons.Info,
+            lines = listOf(
+                stringResource(R.string.verify_help_spam),
+                stringResource(R.string.verify_help_expiry),
+            ),
+        )
+    }
+}
+
+@AppPreviews
+@Composable
+private fun EmailVerificationPreview() {
+    AppTheme {
+        EmailVerificationScreenContent(
+            state = EmailVerificationUiState(email = "amira.bensalah@gmail.com", resendCooldownSeconds = 60),
+            onIntent = {},
+            toastState = rememberAppToastState(),
+        )
+    }
+}
+
+@AppPreviews
+@Composable
+private fun EmailNotVerifiedPreview() {
+    AppTheme {
+        EmailVerificationScreenContent(
+            state = EmailVerificationUiState(email = "amira.bensalah@gmail.com", isNotVerified = true),
+            onIntent = {},
+            toastState = rememberAppToastState(),
+        )
+    }
+}
+```
+
+### `components/emailverification/VerifyCards.kt`
+
+```kotlin
+package com.example.dukkanapp.features.auth.presentation.components.emailverification
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import com.example.dukkanapp.R
+import com.example.dukkanapp.core.common.components.buttons.AppButton
+import com.example.dukkanapp.core.theme.AppButtonSize
+import com.example.dukkanapp.core.theme.AppButtonVariant
+import com.example.dukkanapp.core.theme.AppDimens
+import com.example.dukkanapp.core.theme.AppPillShape
+import com.example.dukkanapp.core.theme.AppTheme
+import com.example.dukkanapp.core.theme.appShadow
+import com.example.dukkanapp.core.utils.constants.AppIcons
+
+/** Figma "Email card": `surface/field` pill, mail icon in `brand`, "Sent to" + email, "Change". */
+@Composable
+internal fun SentToCard(email: String, onChangeClick: () -> Unit, enabled: Boolean) {
+    val c = AppTheme.colors
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .background(c.field, AppPillShape)
+            .padding(start = AppDimens.space20, end = AppDimens.space4, top = AppDimens.space8, bottom = AppDimens.space8),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(AppDimens.space12),
+    ) {
+        Icon(painterResource(AppIcons.Mail), contentDescription = null, tint = c.brand, modifier = Modifier.size(AppDimens.iconMd))
+        Column(Modifier.weight(1f)) {
+            Text(stringResource(R.string.verify_sent_to), style = AppTheme.textStyles.caption, color = c.textSecondary)
+            Text(email, style = AppTheme.textStyles.bodyStrong, color = c.textPrimary, maxLines = 1)
+        }
+        AppButton(
+            text = stringResource(R.string.action_change),
+            onClick = onChangeClick,
+            variant = AppButtonVariant.Ghost,
+            size = AppButtonSize.Small,
+            enabled = enabled,
+        )
+    }
+}
+
+/** Figma 02.6 "Steps": white card, three numbered rows separated by hairlines. */
+@Composable
+internal fun VerifySteps() {
+    val shape = RoundedCornerShape(AppDimens.radiusCard)
+    val steps = listOf(
+        R.string.verify_step1_title to R.string.verify_step1_body,
+        R.string.verify_step2_title to R.string.verify_step2_body,
+        R.string.verify_step3_title to R.string.verify_step3_body,
+    )
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .appShadow(AppTheme.shadows.card, shape)
+            .background(AppTheme.colors.card, shape)
+            .padding(horizontal = AppDimens.space16),
+    ) {
+        steps.forEachIndexed { index, (titleRes, bodyRes) ->
+            if (index > 0) HorizontalDivider(thickness = AppDimens.strokeHairline, color = AppTheme.colors.borderSubtle)
+            StepRow(number = index + 1, title = stringResource(titleRes), body = stringResource(bodyRes))
+        }
+    }
+}
+
+@Composable
+private fun StepRow(number: Int, title: String, body: String) {
+    val c = AppTheme.colors
+    Row(
+        modifier = Modifier.padding(vertical = AppDimens.space12),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(AppDimens.space12),
+    ) {
+        Box(
+            modifier = Modifier
+                .size(AppDimens.stepNumber)
+                .background(c.brandSoft, CircleShape),
+            contentAlignment = Alignment.Center,
+        ) {
+            Text(number.toString(), style = AppTheme.textStyles.labelStrong, color = c.brandSoftText)
+        }
+        Column {
+            Text(title, style = AppTheme.textStyles.bodyStrong, color = c.textPrimary)
+            Text(body, style = AppTheme.textStyles.supporting, color = c.textSecondary)
+        }
+    }
+}
+```
+
+---
+
+## 8. All set (02.5)
+
+| y | Element | Component and tokens |
+|---|---|---|
+| 0–780 | aurora | `AuroraTall` |
+| 154 | success rings 192 / 140 + 96 brand circle + 40 check, confetti around | `AppHeroRings(Compact)` + `AppGradientIconCircle` + `drawConfetti` |
+| 383 | "You're all set, Amira!" | `headlineLarge`, centred |
+| 422 | "Your account is ready. Here's a little welcome gift to get you started." | `bodySmall` `textSecondary` |
+| 488 | gift card: 🎁 deal tile 44 · **3 free deliveries** · Plus 15% off with WELCOME15 · ✓ Unlocked | `radiusCard` card, `AppIconTile(gradients.deal)`, `AppBadge(Applied)` |
+| 688 | 📍 Add my delivery address | `AppButton(Primary)` |
+| 758 | Start shopping | `AppButton(Ghost, Small)` |
+
+No ViewModel: the name comes from the route, both buttons only navigate. "Add my delivery address" goes Home until the address flow (Figma 03) exists.
+
+### `components/allset/AllSetScreenContent.kt`
+
+```kotlin
+package com.example.dukkanapp.features.auth.presentation.components.allset
+
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -1558,446 +2513,589 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
 import com.example.dukkanapp.R
-import com.example.dukkanapp.core.common.text.asString
 import com.example.dukkanapp.core.common.components.buttons.AppButton
-import com.example.dukkanapp.core.theme.AppButtonSize
-import com.example.dukkanapp.core.theme.AppButtonVariant
-import com.example.dukkanapp.core.common.components.display.AppProgressBar
-import com.example.dukkanapp.core.common.components.banner.AppMessageBanner
-import com.example.dukkanapp.core.common.components.banner.AppMessageKind
+import com.example.dukkanapp.core.common.components.display.AppBadge
+import com.example.dukkanapp.core.common.components.display.AppBadgeVariant
+import com.example.dukkanapp.core.common.components.display.AppGradientIconCircle
+import com.example.dukkanapp.core.common.components.display.AppHeroRings
+import com.example.dukkanapp.core.common.components.display.AppHeroRingsSize
+import com.example.dukkanapp.core.common.components.display.AppIconTile
 import com.example.dukkanapp.core.common.components.scaffold.AppScaffold
 import com.example.dukkanapp.core.common.components.scaffold.AppScreenBackground
-import com.example.dukkanapp.core.utils.constants.AppIcons
+import com.example.dukkanapp.core.theme.AppButtonSize
+import com.example.dukkanapp.core.theme.AppButtonVariant
 import com.example.dukkanapp.core.theme.AppDimens
+import com.example.dukkanapp.core.theme.AppPreviews
 import com.example.dukkanapp.core.theme.AppTheme
 import com.example.dukkanapp.core.theme.appShadow
-import com.example.dukkanapp.features.auth.presentation.components.common.AppAuthHeader
+import com.example.dukkanapp.core.utils.constants.AppIcons
 import com.example.dukkanapp.features.auth.presentation.components.common.AuthFormColumn
-import com.example.dukkanapp.features.auth.presentation.components.common.AuthHeaderLogo
-import com.example.dukkanapp.features.auth.presentation.logic.emailverification.EmailVerificationIntent
-import com.example.dukkanapp.features.auth.presentation.logic.emailverification.EmailVerificationUiState
 
-private const val SIGN_UP_STEP = 2
-private const val SIGN_UP_TOTAL_STEPS = 2
-
+/** Figma 02.5 · All set: shown once, right after the email is verified. */
 @Composable
-fun EmailVerificationScreenContent(
-    state: EmailVerificationUiState,
-    onIntent: (EmailVerificationIntent) -> Unit,
+fun AllSetScreenContent(
+    firstName: String,
+    onAddAddressClick: () -> Unit,
+    onStartShoppingClick: () -> Unit,
 ) {
-    AppScaffold(
-        background = AppScreenBackground.AuroraCompact,
-        onNavigateBack = { onIntent(EmailVerificationIntent.BackClicked) },
-        topBarActions = {
-            AppProgressBar(progress = 1f, modifier = Modifier.weight(1f))
+    AppScaffold(background = AppScreenBackground.AuroraTall) { padding ->
+        AuthFormColumn(padding = padding, horizontalAlignment = Alignment.CenterHorizontally) {
+            Spacer(Modifier.height(AppDimens.space48))
+            SuccessBadge()
+            Spacer(Modifier.height(AppDimens.space32))
             Text(
-                text = stringResource(R.string.signup_step, SIGN_UP_STEP, SIGN_UP_TOTAL_STEPS),
-                style = MaterialTheme.typography.labelMedium,
-                color = AppTheme.colors.textSecondary,
+                text = if (firstName.isBlank()) {
+                    stringResource(R.string.all_set_title_no_name)
+                } else {
+                    stringResource(R.string.all_set_title, firstName)
+                },
+                style = MaterialTheme.typography.headlineLarge,
+                color = AppTheme.colors.textPrimary,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.semantics { heading() },
             )
-        },
-    ) { padding ->
-        AuthFormColumn(padding = padding) {
-            Spacer(Modifier.height(AppDimens.space16))
-            AppAuthHeader(
-                title = stringResource(R.string.verify_title),
-                subtitle = stringResource(R.string.verify_subtitle),
-                logo = AuthHeaderLogo.Tile(AppIcons.Mail),
+            Spacer(Modifier.height(AppDimens.space8))
+            Text(
+                text = stringResource(R.string.all_set_body),
+                style = MaterialTheme.typography.bodySmall,
+                color = AppTheme.colors.textSecondary,
+                textAlign = TextAlign.Center,
             )
             Spacer(Modifier.height(AppDimens.space24))
+            WelcomeGiftCard()
 
-            SentToCard(email = state.email, onChange = { onIntent(EmailVerificationIntent.ChangeEmailClicked) })
-            Spacer(Modifier.height(AppDimens.space20))
-
-            if (state.isNotVerified) {
-                NotVerifiedCard()
-                Spacer(Modifier.height(AppDimens.space20))
-                HelpCard()
-            } else {
-                StepsCard()
-            }
-
-            // Success / network errors from the guide's ViewModel ("A new email is on its way").
-            state.message?.let { message ->
-                Spacer(Modifier.height(AppDimens.space16))
-                AppMessageBanner(
-                    message = message.text.asString(),
-                    kind = if (message.isError) AppMessageKind.Error else AppMessageKind.Success,
-                )
-            }
-
-            Spacer(Modifier.weight(1f).heightIn(min = AppDimens.space24))
+            Spacer(
+                Modifier
+                    .weight(1f)
+                    .heightIn(min = AppDimens.space32),
+            )
 
             AppButton(
-                text = stringResource(R.string.action_open_email_app),
-                onClick = { onIntent(EmailVerificationIntent.OpenEmailAppClicked) },
-                leadingIcon = painterResource(AppIcons.Mail),
+                text = stringResource(R.string.action_add_address),
+                onClick = onAddAddressClick,
+                leadingIcon = painterResource(AppIcons.MapPin),
                 modifier = Modifier.fillMaxWidth(),
             )
-            Spacer(Modifier.height(AppDimens.space12))
             AppButton(
-                text = stringResource(R.string.verify_i_have_verified),
-                onClick = { onIntent(EmailVerificationIntent.CheckClicked) },
-                variant = AppButtonVariant.Outline,
-                isLoading = state.isChecking,
-                modifier = Modifier.fillMaxWidth(),
-            )
-            Spacer(Modifier.height(AppDimens.space16))
-            ResendRow(
-                secondsLeft = state.resendCooldownSeconds,
-                enabled = state.canResend,
-                onResend = { onIntent(EmailVerificationIntent.ResendClicked) },
+                text = stringResource(R.string.action_start_shopping),
+                onClick = onStartShoppingClick,
+                variant = AppButtonVariant.Ghost,
+                size = AppButtonSize.Small,
+                modifier = Modifier.padding(top = AppDimens.space8),
             )
         }
     }
 }
 
-/** "Sent to amira@… · Change" on a field-colored card. */
+/** Compact rings + brand check + a few confetti pieces around them (decoration only). */
 @Composable
-private fun SentToCard(email: String, onChange: () -> Unit) {
-    val colors = AppTheme.colors
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .background(colors.field, RoundedCornerShape(AppDimens.radiusMd))
-            .padding(horizontal = AppDimens.space12, vertical = AppDimens.space12),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Box(
-            modifier = Modifier
-                .size(AppDimens.infoTile)
-                .background(colors.card, RoundedCornerShape(AppDimens.radiusSm)),
-            contentAlignment = Alignment.Center,
-        ) {
-            Icon(painterResource(AppIcons.Mail), null, tint = colors.brand, modifier = Modifier.size(AppDimens.iconSm))
+private fun SuccessBadge() {
+    val c = AppTheme.colors
+    // Figma 02.5 confetti, in the order of the spots below.
+    val confetti = listOf(c.confettiRose, c.confettiSky, c.success, c.gold, c.confettiBlue, c.deal)
+    Box(contentAlignment = Alignment.Center) {
+        AppHeroRings(size = AppHeroRingsSize.Compact) {
+            AppGradientIconCircle(
+                icon = AppIcons.Check,
+                size = AppDimens.heroCoreCompact,
+                iconSize = AppDimens.heroIconLg,
+            )
         }
-        Column(modifier = Modifier.weight(1f).padding(horizontal = AppDimens.space12)) {
-            Text(stringResource(R.string.verify_sent_to), style = AppTheme.textStyles.caption, color = colors.textSecondary)
-            Text(email, style = MaterialTheme.typography.titleSmall, color = colors.textPrimary, maxLines = 1)
-        }
-        AppButton(
-            text = stringResource(R.string.action_change),
-            onClick = onChange,
-            variant = AppButtonVariant.Ghost,
-            size = AppButtonSize.Small,
-        )
+        Canvas(Modifier.matchParentSize()) { drawConfetti(confetti) }
     }
 }
 
-/** A white card with the card shadow (dark mode adds the night-700 outline by itself). */
+/**
+ * Six pieces placed like Figma 02.5, as fractions of the 192 dp ring box so they scale with it.
+ * Even indexes are 8 × 14 bars, odd ones 10 dp dots.
+ */
+private fun DrawScope.drawConfetti(colors: List<Color>) {
+    val spots = listOf(
+        Offset(0.15f, 1.12f), Offset(0.86f, -0.36f), Offset(1.12f, 0.87f),
+        Offset(-0.10f, 0.73f), Offset(1.04f, -0.02f), Offset(0.02f, 0.01f),
+    )
+    val bar = Size(AppDimens.confettiBarWidth.toPx(), AppDimens.confettiBarHeight.toPx())
+    val radius = AppDimens.confettiBarRadius.toPx()
+    val dot = AppDimens.confettiDot.toPx() / 2
+    spots.forEachIndexed { index, spot ->
+        val topLeft = Offset(size.width * spot.x, size.height * spot.y)
+        val color = colors[index % colors.size]
+        if (index % 2 == 0) {
+            drawRoundRect(color = color, topLeft = topLeft, size = bar, cornerRadius = CornerRadius(radius))
+        } else {
+            drawCircle(color = color, radius = dot, center = topLeft + Offset(dot, dot))
+        }
+    }
+}
+
+/** Figma "Gift": deal-gradient tile, "3 free deliveries", WELCOME15 line, "Unlocked" badge. */
 @Composable
-private fun AuthInfoCard(content: @Composable () -> Unit) {
+private fun WelcomeGiftCard() {
+    val c = AppTheme.colors
     val shape = RoundedCornerShape(AppDimens.radiusCard)
-    Column(
+    Row(
         modifier = Modifier
             .fillMaxWidth()
             .appShadow(AppTheme.shadows.card, shape)
-            .clip(shape)
-            .background(AppTheme.colors.card)
-            .padding(AppDimens.space16),
-        verticalArrangement = Arrangement.spacedBy(AppDimens.space16),
-    ) { content() }
-}
-
-/** Figma 02.6: the three numbered steps. */
-@Composable
-private fun StepsCard() {
-    AuthInfoCard {
-        StepRow(1, stringResource(R.string.verify_step1_title), stringResource(R.string.verify_step1_body))
-        StepRow(2, stringResource(R.string.verify_step2_title), stringResource(R.string.verify_step2_body))
-        StepRow(3, stringResource(R.string.verify_step3_title), stringResource(R.string.verify_step3_body))
-    }
-}
-
-@Composable
-private fun StepRow(number: Int, title: String, body: String) {
-    val colors = AppTheme.colors
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        Box(
-            modifier = Modifier.size(AppDimens.stepNumber).background(colors.brandSoft, CircleShape),
-            contentAlignment = Alignment.Center,
-        ) {
-            Text(
-                text = number.toString(),
-                style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.ExtraBold),
-                color = colors.brandSoftText,
-            )
-        }
-        Column(modifier = Modifier.padding(start = AppDimens.space12)) {
-            Text(title, style = AppTheme.textStyles.bodyStrong, color = colors.textPrimary)
-            Text(body, style = AppTheme.textStyles.helper.copy(fontWeight = FontWeight.Medium), color = colors.textSecondary)
-        }
-    }
-}
-
-/** Figma 02.7: "Your email isn't verified yet". */
-@Composable
-private fun NotVerifiedCard() {
-    val colors = AppTheme.colors
-    AuthInfoCard {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Box(
-                modifier = Modifier.size(AppDimens.stepNumber).background(colors.errorSoft, CircleShape),
-                contentAlignment = Alignment.Center,
-            ) {
-                Icon(painterResource(AppIcons.CircleAlert), null, tint = colors.error, modifier = Modifier.size(AppDimens.iconSm))
-            }
-            Column(modifier = Modifier.padding(start = AppDimens.space12)) {
-                Text(
-                    stringResource(R.string.verify_not_verified_title),
-                    style = AppTheme.textStyles.bodyStrong,
-                    color = colors.textPrimary,
-                )
-                Text(
-                    stringResource(R.string.verify_not_verified_body),
-                    style = AppTheme.textStyles.helper.copy(fontWeight = FontWeight.Medium),
-                    color = colors.textSecondary,
-                )
-            }
-        }
-    }
-}
-
-/** Figma 02.7: "Can't find it?" tips. */
-@Composable
-private fun HelpCard() {
-    val colors = AppTheme.colors
-    AuthInfoCard {
-        Column(verticalArrangement = Arrangement.spacedBy(AppDimens.space4)) {
-            Text(
-                stringResource(R.string.verify_help_title),
-                style = AppTheme.textStyles.bodyStrong,
-                color = colors.textPrimary,
-            )
-            Text(stringResource(R.string.verify_help_spam), style = AppTheme.textStyles.supporting, color = colors.textSecondary)
-            Text(stringResource(R.string.verify_help_expiry), style = AppTheme.textStyles.supporting, color = colors.textSecondary)
-        }
-    }
-}
-
-/** "Didn't get it? Resend in 0:42" → "Didn't get it? Resend link". */
-@Composable
-private fun ResendRow(secondsLeft: Int, enabled: Boolean, onResend: () -> Unit) {
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.Center,
+            .background(c.card, shape)
+            .padding(AppDimens.listRowPaddingH),
         verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(AppDimens.space12),
     ) {
-        Text(
-            text = stringResource(R.string.resend_prompt),
-            style = MaterialTheme.typography.bodySmall,
-            color = AppTheme.colors.textSecondary,
+        AppIconTile(
+            icon = AppIcons.Gift,
+            size = AppDimens.liveOrderTile,
+            iconSize = AppDimens.icon,
+            radius = AppDimens.radiusMd,
+            container = AppTheme.gradients.deal,
+            iconColor = c.onBrand,
         )
-        // Disabled Ghost = textTertiary label, exactly Figma's grey "Resend in 0:60".
-        AppButton(
-            text = if (secondsLeft > 0) {
-                stringResource(R.string.resend_in, "0:%02d".format(secondsLeft))
-            } else {
-                stringResource(R.string.verify_resend_link)
-            },
-            onClick = onResend,
-            variant = AppButtonVariant.Ghost,
-            size = AppButtonSize.Small,
-            enabled = enabled,
-        )
-    }
-}
-
-@Preview(showBackground = true, widthDp = 393, heightDp = 852)
-@Composable
-private fun VerifyEmailPreview() {
-    AppTheme {
-        EmailVerificationScreenContent(
-            state = EmailVerificationUiState(email = "amira.bensalah@gmail.com", resendCooldownSeconds = 60),
-            onIntent = {},
+        Column(Modifier.weight(1f)) {
+            Text(stringResource(R.string.all_set_gift_title), style = MaterialTheme.typography.titleSmall, color = c.textPrimary)
+            Text(stringResource(R.string.all_set_gift_subtitle), style = AppTheme.textStyles.supporting, color = c.textSecondary)
+        }
+        AppBadge(
+            text = stringResource(R.string.all_set_unlocked),
+            variant = AppBadgeVariant.Applied,
+            leadingIcon = painterResource(AppIcons.Check),
         )
     }
 }
 
-@Preview(showBackground = true, widthDp = 393, heightDp = 852)
+@AppPreviews
 @Composable
-private fun NotVerifiedPreview() {
-    AppTheme {
-        EmailVerificationScreenContent(
-            state = EmailVerificationUiState(email = "amira.bensalah@gmail.com", isNotVerified = true),
-            onIntent = {},
-        )
-    }
+private fun AllSetPreview() {
+    AppTheme { AllSetScreenContent(firstName = "Amira", onAddAddressClick = {}, onStartShoppingClick = {}) }
 }
 ```
 
-> **Sizes read off Figma** (36 dp icon tile, 28 dp step circles) are `AppDimens.infoTile` and `AppDimens.stepNumber` (doc 07, component internals); no screen writes a raw dp. If another screen needs the numbered-steps card, move `StepsCard` to `core/common/components/display/`.
+> **Confetti colours** are Figma's decorative tokens `confetti/rose`, `confetti/sky`, `confetti/blue` (`AppColors.confettiRose`, `confettiSky`, `confettiBlue`, doc 03) plus `success`, `gold` and `deal`. A feature never reads `AppPalette` (doc 00 rule 1).
 
-> **The guide's "Use another account" button** isn't in Figma 02.6/02.7. The back arrow (`BackClicked`) now does the same thing: sign out and return to Welcome.
+### `screens/AllSetScreen.kt`
+
+```kotlin
+package com.example.dukkanapp.features.auth.presentation.screens
+
+import androidx.compose.runtime.Composable
+import com.example.dukkanapp.features.auth.presentation.components.allset.AllSetScreenContent
+
+/**
+ * No ViewModel: the name comes from the route and both buttons only navigate.
+ * TODO(address): "Add my delivery address" opens the address flow (Figma 03) once it exists.
+ */
+@Composable
+fun AllSetScreen(
+    firstName: String,
+    onNavigateToAddAddress: () -> Unit,
+    onNavigateToHome: () -> Unit,
+) {
+    AllSetScreenContent(
+        firstName = firstName,
+        onAddAddressClick = onNavigateToAddAddress,
+        onStartShoppingClick = onNavigateToHome,
+    )
+}
+```
 
 ---
 
-## 8. All set (Figma 02.5), new screen
+## 9. Navigation
 
-**Route:** `@Serializable data class AllSetScreen(val firstName: String)`. It has no ViewModel, because it has no logic. Use `navigateAsRoot`, so Back doesn't return to verification.
+### `core/navigation/AppRoute.kt`
 
-| y | Element | Component |
-|---|---|---|
-| aurora tall | | `AppScaffold(background = AuroraTall)`, no back button |
-| ~320 | 72 dp circle, `gradients.brand`, `shadows.button`, white `check` 32 dp, with a 120 dp `brandRing` halo behind it | a `Box` in the screen |
-| 400 | "You're all set, {firstName}!" | `headlineLarge`, centered |
-| 440 | "Your account is ready. Here's a little welcome gift to get you started." | `bodySmall`, `textSecondary`, centered |
-| 470 | gift card: `card`, radius `radiusCard` (20), `shadows.card`. Leading 40 dp `gradients.deal` tile with a white `gift` icon. "3 free deliveries" (`titleSmall`) / "Plus 15% off with WELCOME15" (`bodySmall`). Trailing `AppBadge(FreeDelivery, "Unlocked")` | `Row` |
-| bottom | `AppButton(Primary, leadingIcon = MapPin)` "Add my delivery address" | goes to the Addresses feature (later). For now it goes to Home |
-| bottom | `AppButton(Ghost)` "Start shopping" | goes to Home |
+`ForgetPasswordScreen` → `ForgotPasswordScreen`, `ResetPasswordScreen` removed, `EmailVerificationScreen` carries the email.
 
-> The welcome gift is **marketing copy until the `coupons` collection exists** (see the Firebase docs). Hide the gift card behind a simple `showWelcomeGift` parameter so you don't promise something the backend doesn't grant yet. The confetti dots in Figma are optional decoration. Skip them, or draw 6 small `Canvas` circles in `brand`, `deal` and `gold`.
+```kotlin
+package com.example.dukkanapp.core.navigation
+
+import kotlinx.serialization.Serializable
+
+sealed interface AppRoute {
+    @Serializable
+    data object LanguageSelectionScreen : AppRoute
+
+    @Serializable
+    data object OnboardingScreen : AppRoute
+
+    @Serializable
+    data object AuthOptionsScreen : AppRoute
+
+    @Serializable
+    data object HomeScreen : AppRoute
+
+    @Serializable
+    data object LoginScreen : AppRoute
+
+    @Serializable
+    data object SignUpScreen : AppRoute
+
+    /** [email] is shown on the "Sent to" card; [emailJustSent] = a brand-new account (starts the resend timer). */
+    @Serializable
+    data class EmailVerificationScreen(val email: String = "", val emailJustSent: Boolean = false) : AppRoute
+
+    @Serializable
+    data object ForgotPasswordScreen : AppRoute
+
+    @Serializable
+    data class AllSetScreen(val firstName: String) : AppRoute
+}
+```
+
+### `core/navigation/AppNavHost.kt`
+
+```kotlin
+package com.example.dukkanapp.core.navigation
+
+import androidx.compose.runtime.Composable
+import androidx.navigation.NavController
+import androidx.navigation.compose.NavHost
+import androidx.navigation.compose.composable
+import androidx.navigation.compose.rememberNavController
+import androidx.navigation.toRoute
+import com.example.dukkanapp.features.auth.presentation.screens.AllSetScreen
+import com.example.dukkanapp.features.auth.presentation.screens.AuthOptionsScreen
+import com.example.dukkanapp.features.auth.presentation.screens.EmailVerificationScreen
+import com.example.dukkanapp.features.auth.presentation.screens.ForgotPasswordScreen
+import com.example.dukkanapp.features.auth.presentation.screens.LoginScreen
+import com.example.dukkanapp.features.auth.presentation.screens.SignUpScreen
+import com.example.dukkanapp.features.language.presentation.screens.LanguageSelectionScreen
+import com.example.dukkanapp.features.onboarding.presentation.screens.OnboardingScreen
+
+/*
+   AppNavHost                -> HOW to navigate (popUpTo, launchSingleTop). Knows routes.
+   XxxScreen                 -> glue: collects state + effects, maps effects to the lambdas below
+   XxxViewModel              -> WHEN and WHERE to navigate (sends an Effect). Never sees NavController.
+   XxxScreenContent          -> stateless UI: state + onIntent
+ */
+@Composable
+fun AppNavHost(startDestination: AppRoute) {
+    val navController = rememberNavController()
+    NavHost(navController = navController, startDestination = startDestination) {
+
+        composable<AppRoute.LanguageSelectionScreen> {
+            LanguageSelectionScreen(
+                onNavigationToOnboarding = {
+                    navController.navigate(AppRoute.OnboardingScreen) {
+                        popUpTo(AppRoute.LanguageSelectionScreen) { inclusive = true }
+                    }
+                },
+            )
+        }
+
+        composable<AppRoute.OnboardingScreen> {
+            OnboardingScreen(
+                onNavigateToLogin = {
+                    navController.navigate(AppRoute.LoginScreen) {
+                        popUpTo(AppRoute.OnboardingScreen) { inclusive = true }
+                    }
+                },
+                onNavigateToAuthOptions = {
+                    navController.navigate(AppRoute.AuthOptionsScreen) {
+                        popUpTo(AppRoute.OnboardingScreen) { inclusive = true }
+                    }
+                },
+            )
+        }
+
+        composable<AppRoute.AuthOptionsScreen> {
+            AuthOptionsScreen(
+                onNavigateToSignUp = { navController.navigate(AppRoute.SignUpScreen) { launchSingleTop = true } },
+                onNavigateToLogin = { navController.navigate(AppRoute.LoginScreen) { launchSingleTop = true } },
+            )
+        }
+
+        composable<AppRoute.LoginScreen> {
+            LoginScreen(
+                onNavigateBack = { navController.backOrAuthOptions() },
+                onNavigateToHome = { navController.navigateAsRoot(AppRoute.HomeScreen) },
+                onNavigateToSignUp = {
+                    navController.navigate(AppRoute.SignUpScreen) {
+                        popUpTo(AppRoute.LoginScreen) { inclusive = true }
+                        launchSingleTop = true // no second copy if it's already on top
+                    }
+                },
+                onNavigateToForgotPassword = { navController.navigate(AppRoute.ForgotPasswordScreen) },
+            )
+        }
+
+        composable<AppRoute.SignUpScreen> {
+            SignUpScreen(
+                onNavigateBack = { navController.backOrAuthOptions() },
+                onNavigateToLogin = {
+                    navController.navigate(AppRoute.LoginScreen) {
+                        popUpTo(AppRoute.SignUpScreen) { inclusive = true }
+                        launchSingleTop = true
+                    }
+                },
+                onNavigateToEmailVerification = { email, emailJustSent ->
+                    navController.navigateAsRoot(AppRoute.EmailVerificationScreen(email, emailJustSent))
+                },
+            )
+        }
+
+        composable<AppRoute.EmailVerificationScreen> {
+            EmailVerificationScreen(
+                onNavigateToHome = { navController.navigateAsRoot(AppRoute.HomeScreen) },
+                onNavigateToAllSet = { firstName -> navController.navigateAsRoot(AppRoute.AllSetScreen(firstName)) },
+                onNavigateToAuthOptions = { navController.navigateAsRoot(AppRoute.AuthOptionsScreen) },
+                onNavigateToSignUp = { navController.navigateAsRoot(AppRoute.SignUpScreen) },
+            )
+        }
+
+        composable<AppRoute.ForgotPasswordScreen> {
+            ForgotPasswordScreen(onNavigateBack = { navController.popBackStack() })
+        }
+
+        composable<AppRoute.AllSetScreen> { entry ->
+            val route = entry.toRoute<AppRoute.AllSetScreen>()
+            AllSetScreen(
+                firstName = route.firstName,
+                // TODO(address): open the address flow (Figma 03) once it exists.
+                onNavigateToAddAddress = { navController.navigateAsRoot(AppRoute.HomeScreen) },
+                onNavigateToHome = { navController.navigateAsRoot(AppRoute.HomeScreen) },
+            )
+        }
+
+        composable<AppRoute.HomeScreen> {
+            // TODO(home): Home screen (Figma 04).
+        }
+    }
+}
+
+/** [route] becomes the only screen: "back" exits the app instead of returning to the auth forms. */
+private fun NavController.navigateAsRoot(route: AppRoute) {
+    navigate(route) {
+        popUpTo(graph.id) { inclusive = true }
+    }
+}
+
+/**
+ * Back from Log in / Sign up. When they were opened from onboarding ("Already have an account?")
+ * there is nothing behind them, so go to Welcome instead of closing the app.
+ */
+private fun NavController.backOrAuthOptions() {
+    if (previousBackStackEntry != null) popBackStack() else navigateAsRoot(AppRoute.AuthOptionsScreen)
+}
+```
+
+> **`backOrAuthOptions()`**: onboarding opens Log in with `popUpTo(Onboarding) { inclusive = true }`, so nothing is behind Log in. A plain `popBackStack()` would then leave an empty screen; this sends the user to Welcome instead.
 
 ---
 
-## 9. Strings
+## 10. Auth data placeholder
 
-"Update" means the key already exists: change its value in all three files.
+The auth domain interfaces exist, but not their Firebase implementation. Two small changes let the app compile and run until you write it:
+
+1. In `AuthRepository`, `currentUser` is **nullable**, as in the auth guide (null = signed out):
+
+```kotlin
+    /** Cached on disk by Firebase: no network call, safe to read at app start. null = signed out. */
+    val currentUser: AuthUser?
+```
+
+2. `AuthRepositoryImpl` is a placeholder: signed out, every call fails with `AppFailure.Unknown`.
+
+```kotlin
+package com.example.dukkanapp.features.auth.data.repository
+
+import com.example.dukkanapp.core.error.AppFailure
+import com.example.dukkanapp.core.error.AppResult
+import com.example.dukkanapp.core.error.EmptyResult
+import com.example.dukkanapp.features.auth.domain.model.AuthUser
+import com.example.dukkanapp.features.auth.domain.repository.AuthRepository
+import javax.inject.Inject
+
+/**
+ * Placeholder until the Firebase implementation from the auth guide (§7) is written.
+ * Everyone is signed out and every call fails with [AppFailure.Unknown], so the app runs
+ * (language → onboarding → auth screens) without Firebase.
+ */
+class AuthRepositoryImpl @Inject constructor() : AuthRepository {
+
+    override val currentUser: AuthUser? = null
+
+    override suspend fun signUpWithEmail(email: String, password: String): AppResult<AuthUser> =
+        notImplemented()
+
+    override suspend fun signInWithEmail(email: String, password: String): AppResult<AuthUser> =
+        notImplemented()
+
+    override suspend fun sendEmailVerification(languageCode: String): EmptyResult = notImplemented()
+
+    override suspend fun reloadCurrentUser(): AppResult<AuthUser> = notImplemented()
+
+    override fun signOut() = Unit
+
+    // TODO(firebase): replace with FirebaseAuth calls (auth guide §7).
+    private fun notImplemented(): AppResult.Failure = AppResult.Failure(AppFailure.Unknown)
+}
+```
+
+3. `ResolveStartDestinationUseCase` asks `currentUser` instead of the removed `isLoggedIn()`:
+
+```kotlin
+package com.example.dukkanapp.core.navigation.startup
+
+import com.example.dukkanapp.core.navigation.AppRoute
+import com.example.dukkanapp.features.auth.domain.repository.AuthRepository
+import com.example.dukkanapp.features.language.domain.repository.LanguageRepository
+import com.example.dukkanapp.features.onboarding.domain.repository.OnboardingRepository
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
+import javax.inject.Inject
+
+class ResolveStartDestinationUseCase @Inject constructor(
+    private val languageRepository: LanguageRepository,
+    private val onboardingRepository: OnboardingRepository,
+    private val authRepository: AuthRepository
+) {
+    suspend operator fun invoke(): AppRoute = coroutineScope {
+        // Run reads concurrently for maximum performance during app startup
+        val hasLanguageDeferred = async { languageRepository.hasSelectedLanguage() }
+        val hasOnboardingDeferred = async { onboardingRepository.hasSeenOnboarding() }
+
+        when {
+            !hasLanguageDeferred.await() -> AppRoute.LanguageSelectionScreen
+            !hasOnboardingDeferred.await() -> AppRoute.OnboardingScreen
+            authRepository.currentUser == null -> AppRoute.AuthOptionsScreen
+            else -> AppRoute.HomeScreen
+        }
+    }
+
+
+}
+```
+
+When you write the real repository (auth guide §7), only `AuthRepositoryImpl` changes.
+
+---
+
+## 11. Strings
+
+All of these are in the project (`values`, `values-ar`, `values-fr`); the table is generated from them.
 
 | Key | EN | AR | FR |
 |---|---|---|---|
-| `auth_welcome_title` *(new)* | Welcome to Dukkan | مرحبًا بك في دكّان | Bienvenue sur Dukkan |
-| `auth_welcome_subtitle` *(new)* | Fashion, tech, beauty and home — from stores near you, delivered fast. | أزياء، تقنية، تجميل ومنزل — من متاجر قريبة منك، توصيل سريع. | Mode, tech, beauté et maison — des boutiques près de chez vous, livrées vite. |
-| `auth_perk_fast` *(new)* | 30 min | 30 دقيقة | 30 min |
-| `auth_perk_cash` *(new)* | Cash on delivery | الدفع عند الاستلام | Paiement à la livraison |
-| `auth_perk_returns` *(new)* | Easy returns | إرجاع سهل | Retours faciles |
-| `auth_continue_google` *(new)* | Continue with Google | المتابعة باستخدام Google | Continuer avec Google |
-| `auth_continue_facebook` *(new)* | Continue with Facebook | المتابعة باستخدام Facebook | Continuer avec Facebook |
-| `auth_continue_email` *(new)* | Continue with email | المتابعة بالبريد الإلكتروني | Continuer avec l’e-mail |
-| `auth_or` *(new)* | or | أو | ou |
-| `auth_or_continue_with` *(new)* | or continue with | أو تابع باستخدام | ou continuer avec |
-| `auth_google` *(new)* | Google | Google | Google |
-| `auth_facebook` *(new)* | Facebook | Facebook | Facebook |
-| `auth_terms` *(new)* | Terms | الشروط | Conditions |
-| `auth_privacy` *(new)* | Privacy Policy | سياسة الخصوصية | Politique de confidentialité |
-| `auth_terms_notice` *(new)* | By continuing you accept the %1$s and %2$s | بالمتابعة، أنت توافق على %1$s و%2$s | En continuant, vous acceptez les %1$s et la %2$s |
-| `login_title` *(update)* | Welcome back | مرحبًا بعودتك | Bon retour |
-| `login_subtitle` *(update)* | Log in to track orders and see your coupons. | سجّل الدخول لتتبع طلباتك ورؤية قسائمك. | Connectez-vous pour suivre vos commandes et voir vos coupons. |
-| `label_email` *(new)* | Email | البريد الإلكتروني | E-mail |
-| `label_password` *(new)* | Password | كلمة المرور | Mot de passe |
-| `login_remember_me` *(update)* | Keep me logged in | ابقَ متصلًا | Rester connecté |
-| `login_forgot_password` *(update)* | Forgot password? | نسيت كلمة المرور؟ | Mot de passe oublié ? |
-| `login_no_account` *(update)* | New to Dukkan? | جديد في دكّان؟ | Nouveau sur Dukkan ? |
-| `login_sign_up` *(update)* | Create account | إنشاء حساب | Créer un compte |
-| `signup_step` *(new)* | %1$d/%2$d | %1$d/%2$d | %1$d/%2$d |
-| `signup_title` *(new)* | Create your account | أنشئ حسابك | Créez votre compte |
-| `signup_subtitle` *(new)* | It’s free and takes less than a minute. | مجاني ويستغرق أقل من دقيقة. | C’est gratuit et ça prend moins d’une minute. |
-| `label_full_name` *(new)* | Full name | الاسم الكامل | Nom complet |
-| `placeholder_full_name` *(new)* | Your full name | اسمك الكامل | Votre nom complet |
-| `helper_email_ok` *(new)* | Looks good | يبدو جيدًا | Parfait |
-| `password_strength_weak` *(new)* | Weak | ضعيفة | Faible |
-| `password_strength_fair` *(new)* | Fair | مقبولة | Moyen |
-| `password_strength_good` *(new)* | Good | جيدة | Bon |
-| `password_strength_strong` *(new)* | Strong | قوية | Fort |
-| `password_strength_format` *(new)* | %1$s · 8+ characters, a number and a symbol | %1$s · 8 أحرف على الأقل، رقم ورمز | %1$s · 8 caractères min., un chiffre et un symbole |
-| `signup_accept_terms` *(new)* | I agree to the %1$s and %2$s | أوافق على %1$s و%2$s | J’accepte les %1$s et la %2$s |
-| `signup_marketing_opt_in` *(new)* | Send me deals by email | أرسل لي العروض عبر البريد الإلكتروني | Recevoir les offres par e-mail |
-| `signup_create_account` *(new)* | Create account | إنشاء حساب | Créer un compte |
-| `error_full_name_empty` *(new)* | Enter your full name | أدخل اسمك الكامل | Saisissez votre nom complet |
-| `error_terms_not_accepted` *(new)* | Please accept the Terms to continue | يرجى قبول الشروط للمتابعة | Veuillez accepter les conditions pour continuer |
-| `forgot_title` *(new)* | Reset your password | إعادة تعيين كلمة المرور | Réinitialiser le mot de passe |
-| `forgot_subtitle` *(new)* | We’ll email you a secure link to set a new one. | سنرسل لك رابطًا آمنًا لتعيين كلمة مرور جديدة. | Nous vous enverrons un lien sécurisé pour en définir un nouveau. |
-| `forgot_send_link` *(new)* | Send reset link | إرسال رابط إعادة التعيين | Envoyer le lien |
-| `forgot_sent_title` *(new)* | Check your inbox | تحقق من بريدك الوارد | Consultez votre boîte de réception |
-| `forgot_sent_body` *(new)* | Link sent to %1$s | تم إرسال الرابط إلى %1$s | Lien envoyé à %1$s |
-| `forgot_sent_expiry` *(new)* | It expires in 1 hour. | تنتهي صلاحيته خلال ساعة واحدة. | Il expire dans 1 heure. |
-| `action_open_email_app` *(new)* | Open email app | فتح تطبيق البريد | Ouvrir l’app e-mail |
-| `resend_prompt` *(new)* | Didn’t get it? | لم يصلك؟ | Pas reçu ? |
-| `resend_in` *(new)* | Resend in %1$s | إعادة الإرسال خلال %1$s | Renvoyer dans %1$s |
-| `action_resend` *(new)* | Resend | إعادة الإرسال | Renvoyer |
-| `all_set_title` *(new)* | You’re all set, %1$s! | كل شيء جاهز يا %1$s! | Tout est prêt, %1$s ! |
-| `all_set_body` *(new)* | Your account is ready. Here’s a little welcome gift to get you started. | حسابك جاهز. إليك هدية ترحيب صغيرة لتبدأ. | Votre compte est prêt. Voici un petit cadeau de bienvenue pour commencer. |
-| `all_set_gift_title` *(new)* | 3 free deliveries | 3 توصيلات مجانية | 3 livraisons offertes |
-| `all_set_gift_subtitle` *(new)* | Plus 15% off with WELCOME15 | بالإضافة إلى خصم 15% مع WELCOME15 | Plus 15 % de remise avec WELCOME15 |
-| `all_set_unlocked` *(new)* | Unlocked | مفعّل | Débloqué |
-| `action_add_address` *(new)* | Add my delivery address | أضف عنوان التوصيل | Ajouter mon adresse |
-| `action_start_shopping` *(new)* | Start shopping | ابدأ التسوق | Commencer mes achats |
 | `action_log_in` | Log in | تسجيل الدخول | Se connecter |
-| `auth_already_have_account` | Already have an account? | لديك حساب بالفعل؟ | Vous avez déjà un compte ? |
+| `action_continue` | Continue | متابعة | Continuer |
+| `action_change` | Change | تغيير | Modifier |
+| `action_open_email_app` | Open email app | فتح تطبيق البريد | Ouvrir l’app e-mail |
+| `action_add_address` | Add my delivery address | أضف عنوان التوصيل | Ajouter mon adresse |
+| `action_start_shopping` | Start shopping | ابدأ التسوق | Commencer mes achats |
+| `cd_back` | Back | رجوع | Retour |
+| `cd_clear_text` | Clear text | مسح النص | Effacer le texte |
+| `cd_show_password` | Show password | إظهار كلمة المرور | Afficher le mot de passe |
+| `cd_hide_password` | Hide password | إخفاء كلمة المرور | Masquer le mot de passe |
+| `step_count` | %1$d/%2$d | %1$d/%2$d | %1$d/%2$d |
+| `label_email` | Email | البريد الإلكتروني | E-mail |
+| `label_password` | Password | كلمة المرور | Mot de passe |
+| `label_full_name` | Full name | الاسم الكامل | Nom complet |
 | `auth_email_placeholder` | Email address | البريد الإلكتروني | Adresse e-mail |
-| `auth_password_placeholder` | Password | كلمة المرور | Mot de passe |
-| `cd_clear_text` *(new)* | Clear text | مسح النص | Effacer le texte |
-| `verify_title` *(new)* | Verify your email | تحقّق من بريدك الإلكتروني | Vérifiez votre e-mail |
-| `verify_subtitle` *(new)* | We sent a verification link to your inbox. | أرسلنا رابط التحقق إلى بريدك الوارد. | Nous avons envoyé un lien de vérification dans votre boîte. |
-| `verify_sent_to` *(new)* | Sent to | أُرسل إلى | Envoyé à |
-| `action_change` *(new)* | Change | تغيير | Modifier |
-| `verify_step1_title` *(new)* | Open the email from Dukkan | افتح الرسالة من دكّان | Ouvrez l’e-mail de Dukkan |
-| `verify_step1_body` *(new)* | Subject: “Verify your Dukkan account” | الموضوع: «تحقّق من حسابك في دكّان» | Objet : « Vérifiez votre compte Dukkan » |
-| `verify_step2_title` *(new)* | Tap “Verify my email” | اضغط «تحقّق من بريدي» | Appuyez sur « Vérifier mon e-mail » |
-| `verify_step2_body` *(new)* | The link works for 24 hours | الرابط صالح لمدة 24 ساعة | Le lien est valable 24 heures |
-| `verify_step3_title` *(new)* | Come back and tap I’ve verified | عُد واضغط «تحقّقت» | Revenez et appuyez sur J’ai vérifié |
-| `verify_step3_body` *(new)* | We’ll take you to Home | سننقلك إلى الصفحة الرئيسية | Nous vous emmènerons à l’accueil |
-| `verify_i_have_verified` *(new)* | I’ve verified | تحقّقت | J’ai vérifié |
-| `verify_not_verified_title` *(new)* | Your email isn’t verified yet | لم يتم التحقق من بريدك بعد | Votre e-mail n’est pas encore vérifié |
-| `verify_not_verified_body` *(new)* | Open the link we sent, then tap I’ve verified. | افتح الرابط الذي أرسلناه ثم اضغط «تحقّقت». | Ouvrez le lien envoyé, puis appuyez sur J’ai vérifié. |
-| `verify_help_title` *(new)* | Can’t find it? | لم تجده؟ | Vous ne le trouvez pas ? |
-| `verify_help_spam` *(new)* | Check Spam or Promotions, or search “Dukkan”. | تحقّق من البريد العشوائي أو العروض، أو ابحث عن «Dukkan». | Vérifiez les spams ou promotions, ou cherchez « Dukkan ». |
-| `verify_help_expiry` *(new)* | Links expire after 24 hours. | تنتهي صلاحية الروابط بعد 24 ساعة. | Les liens expirent après 24 heures. |
-| `verify_resend_link` *(new)* | Resend link | إعادة إرسال الرابط | Renvoyer le lien |
+| `placeholder_full_name` | Your full name | اسمك الكامل | Votre nom complet |
+| `helper_email_ok` | Looks good | يبدو جيدًا | Parfait |
+| `auth_welcome_title` | Welcome to Dukkan | مرحبًا بك في دكان | Bienvenue sur Dukkan |
+| `auth_welcome_subtitle` | Fashion, tech, beauty and home — from stores near you, delivered fast. | أزياء، تقنية، جمال ومنزل — من متاجر قريبة منك، يصلك بسرعة. | Mode, high-tech, beauté et maison — des boutiques près de chez vous, livrés rapidement. |
+| `auth_perk_fast` | 30 min | 30 دقيقة | 30 min |
+| `auth_perk_cash` | Cash on delivery | الدفع عند الاستلام | Paiement à la livraison |
+| `auth_perk_returns` | Easy returns | إرجاع سهل | Retours faciles |
+| `auth_welcome_google` | Continue with Google | المتابعة عبر Google | Continuer avec Google |
+| `auth_welcome_facebook` | Continue with Facebook | المتابعة عبر Facebook | Continuer avec Facebook |
+| `auth_welcome_or` | or | أو | ou |
+| `auth_welcome_email` | Continue with email | المتابعة بالبريد الإلكتروني | Continuer avec l'e-mail |
+| `auth_terms` | Terms | الشروط | Conditions |
+| `auth_privacy` | Privacy Policy | سياسة الخصوصية | Politique de confidentialité |
+| `auth_legal_consent` | By continuing you accept the %1$s and %2$s | بالمتابعة، فإنك توافق على %1$s و%2$s | En continuant, vous acceptez les %1$s et la %2$s |
+| `auth_already_have_account` | Already have an account? | لديك حساب بالفعل؟ | Vous avez déjà un compte ? |
+| `login_title` | Welcome back | مرحبًا بعودتك | Bon retour |
+| `login_subtitle` | Log in to track orders and see your coupons. | سجّل الدخول لتتبع طلباتك ورؤية قسائمك. | Connectez-vous pour suivre vos commandes et voir vos coupons. |
+| `login_remember_me` | Keep me logged in | ابقَ متصلًا | Rester connecté |
+| `login_forgot_password` | Forgot password? | نسيت كلمة المرور؟ | Mot de passe oublié ? |
+| `auth_or_continue_with` | or continue with | أو تابع باستخدام | ou continuer avec |
+| `auth_google` | Google | Google | Google |
+| `auth_facebook` | Facebook | Facebook | Facebook |
+| `login_no_account` | New to Dukkan? | جديد في دكّان؟ | Nouveau sur Dukkan ? |
+| `signup_title` | Create your account | أنشئ حسابك | Créez votre compte |
+| `signup_subtitle` | It's free and takes less than a minute. | مجاني ولا يستغرق أكثر من دقيقة. | C'est gratuit et ça prend moins d'une minute. |
+| `signup_accept_terms` | I agree to the %1$s and %2$s | أوافق على %1$s و%2$s | J’accepte les %1$s et la %2$s |
+| `signup_marketing_opt_in` | Send me deals by email | أرسل لي العروض عبر البريد الإلكتروني | Recevoir les offres par e-mail |
+| `signup_create_account` | Create account | إنشاء حساب | Créer un compte |
+| `forgot_title` | Reset your password | إعادة تعيين كلمة المرور | Réinitialiser le mot de passe |
+| `forgot_subtitle` | We’ll email you a secure link to set a new one. | سنرسل لك رابطًا آمنًا لتعيين كلمة مرور جديدة. | Nous vous enverrons un lien sécurisé pour en définir un nouveau. |
+| `forgot_send_link` | Send reset link | إرسال رابط إعادة التعيين | Envoyer le lien |
+| `forgot_sent_title` | Check your inbox | تحقق من بريدك الوارد | Consultez votre boîte de réception |
+| `forgot_sent_body` | Link sent to %1$s | تم إرسال الرابط إلى %1$s | Lien envoyé à %1$s |
+| `forgot_sent_expiry` | It expires in 1 hour. | تنتهي صلاحيته خلال ساعة واحدة. | Il expire dans 1 heure. |
+| `forgot_toast_title` | Reset link sent | تم إرسال رابط إعادة التعيين | Lien de réinitialisation envoyé |
+| `resend_prompt` | Didn’t get it? | لم يصلك؟ | Pas reçu&#160;? |
+| `resend_in` | Resend in %1$s | إعادة الإرسال خلال %1$s | Renvoyer dans %1$s |
+| `verify_resend_link` | Resend link | إعادة إرسال الرابط | Renvoyer le lien |
+| `verify_title` | Verify your email | تحقّق من بريدك الإلكتروني | Vérifiez votre e-mail |
+| `verify_subtitle` | We sent a verification link to your inbox. | أرسلنا رابط التحقق إلى بريدك الوارد. | Nous avons envoyé un lien de vérification dans votre boîte. |
+| `verify_sent_to` | Sent to | أُرسل إلى | Envoyé à |
+| `verify_step1_title` | Open the email from Dukkan | افتح الرسالة من دكّان | Ouvrez l’e-mail de Dukkan |
+| `verify_step1_body` | Subject: “Verify your Dukkan account” | الموضوع: «تحقّق من حسابك في دكّان» | Objet&#160;: « Vérifiez votre compte Dukkan » |
+| `verify_step2_title` | Tap “Verify my email” | اضغط «تحقّق من بريدي» | Appuyez sur « Vérifier mon e-mail » |
+| `verify_step2_body` | The link works for 24 hours | الرابط صالح لمدة 24 ساعة | Le lien est valable 24 heures |
+| `verify_step3_title` | Come back and tap I’ve verified | عُد واضغط «تحقّقت» | Revenez et appuyez sur J’ai vérifié |
+| `verify_step3_body` | We’ll take you to Home | سننقلك إلى الصفحة الرئيسية | Nous vous emmènerons à l’accueil |
+| `verify_i_have_verified` | I’ve verified | تحقّقت | J’ai vérifié |
+| `verify_not_verified_title` | Your email isn’t verified yet | لم يتم التحقق من بريدك بعد | Votre e-mail n’est pas encore vérifié |
+| `verify_not_verified_body` | Open the link we sent, then tap I’ve verified. | افتح الرابط الذي أرسلناه ثم اضغط «تحقّقت». | Ouvrez le lien envoyé, puis appuyez sur J’ai vérifié. |
+| `verify_help_title` | Can’t find it? | لم تجده؟ | Vous ne le trouvez pas&#160;? |
+| `verify_help_spam` | Check Spam or Promotions, or search “Dukkan”. | تحقّق من البريد العشوائي أو العروض، أو ابحث عن «Dukkan». | Vérifiez les spams ou promotions, ou cherchez « Dukkan ». |
+| `verify_help_expiry` | Links expire after 24 hours. | تنتهي صلاحية الروابط بعد 24 ساعة. | Les liens expirent après 24 heures. |
+| `email_verification_no_email_app` | We couldn’t find an email app on this device. | لم نعثر على تطبيق بريد على هذا الجهاز. | Aucune application e-mail trouvée sur cet appareil. |
+| `email_verification_resent_success` | Verification email sent. Check your inbox. | تم إرسال رسالة التحقق. تحقق من بريدك الوارد. | E-mail de vérification envoyé. Consultez votre boîte de réception. |
+| `all_set_title` | You’re all set, %1$s! | كل شيء جاهز يا %1$s! | Tout est prêt, %1$s&#160;! |
+| `all_set_title_no_name` | You’re all set! | كل شيء جاهز! | Tout est prêt ! |
+| `all_set_body` | Your account is ready. Here’s a little welcome gift to get you started. | حسابك جاهز. إليك هدية ترحيب صغيرة لتبدأ. | Votre compte est prêt. Voici un petit cadeau de bienvenue pour commencer. |
+| `all_set_gift_title` | 3 free deliveries | 3 توصيلات مجانية | 3 livraisons offertes |
+| `all_set_gift_subtitle` | Plus 15% off with WELCOME15 | بالإضافة إلى خصم 15% مع WELCOME15 | Plus 15&#160;% de remise avec WELCOME15 |
+| `all_set_unlocked` | Unlocked | مفعّل | Débloqué |
 
-> Arabic: keep `%1$s` and `%2$s` exactly as written. Android substitutes them, and the Arabic sentence order around them is already correct. In `values-fr`, escape apostrophes (`l\’e-mail`, or use the typographic ’ as above, which needs no escape). Add a non-breaking space before `?` and `!` as French typography expects (`&#160;?`).
+Delete the old keys: `signup_step` (now `step_count`), `signup_confirm_password_placeholder`, `forgetpassword_title`, `forgetpassword_subtitle`, `forgetpassword_send_reset_link`, `forgetpassword_back_to_login`, `action_resend`.
 
 ---
 
-## 10. Delete the old code (last step)
+## 12. Delete the old code
 
-Run this first. Every hit is a screen you still have to migrate (Language and Onboarding use some of these too):
-
-```bash
-grep -rnE "AppPrimaryButton|AppTextButton|AppTextFiled|AuthButton|AuthOptionsSection|AppAccountRecovery|core\.common\.components\.(header|footer|checkbox|dividers|pager\.AppPagerIndicator)|iconsax" app/src/main/java
-```
-
-When it returns nothing, delete:
-
-```
-core/common/components/buttons/AppPrimaryButton.kt
-core/common/components/buttons/AppTextButton.kt
-core/common/components/checkbox/           (old AppCheckBox; the new one is in selection/)
-core/common/components/dividers/           (AppDivider)
-core/common/components/header/             (AppAuthHeader, AppAccountRecoveryHeader)
-core/common/components/footer/             (AppAuthFooterLink, AppAccountRecoveryFooter)
-core/common/components/pager/AppPagerIndicator.kt
-features/auth/presentation/components/authoptions/AuthButton.kt
-features/auth/presentation/components/authoptions/AuthOptionsSection.kt
-res/drawable/ic_app_logo.xml, ic_email.xml, ic_apple.xml (if Decision 1 = Facebook)
-```
-
-> **Keep** `buttons/`, `textfield/`, `scaffold/`, `banner/` and `pager/AppHorizontalPager.kt`: the new components live there.
-
-Then remove the Iconsax dependency (`iconsax` in `libs.versions.toml` and `implementation(libs.iconsax.compose)` in `app/build.gradle.kts`). Lucide `AppIcons` replace it, which means one icon family across the app, as Figma requires.
+| Delete | Replaced by |
+|---|---|
+| `core/common/components/header/AppAuthHeader.kt`, `header/AppAccountRecoveryHeader.kt` | `AuthHeader` |
+| `core/common/components/footer/AppAuthFooterLink.kt`, `footer/AppAccountRecoveryFooter.kt` | `AppPromptLink` |
+| `features/auth/…/common/AppAuthHeader.kt`, `AppAuthFooterLink.kt`, `AuthOrDivider.kt` | `AuthHeader`, `AppPromptLink`, `AppOrDivider` |
+| `core/common/components/banner/AppMessageBanner.kt` | toasts + `AppNoticeCard` |
+| `core/common/components/checkbox/AppCheckBox.kt` (old) | `selection/AppCheckBox.kt` (doc 12.1) |
+| `core/utils/constants/AppShapes.kt` (old) | `core/theme/AppShapes.kt` (doc 07) |
+| `features/auth/…/forgetpassword/*`, `logic/forgetpassword/*`, `screens/ForgetPasswordScreen.kt` | `forgotpassword` |
+| `features/auth/…/resetpassword/*`, `logic/resetpassword/*`, `screens/ResetPasswordScreen.kt` | nothing (decision 7) |
 
 ---
 
 ## Check
 
-- [ ] Welcome matches Figma 02.1 side by side (same order, the glow, the perks row, the footer at the bottom).
-- [ ] Welcome on a small phone (360 × 640) with font scale 130 %: everything scrolls and nothing overlaps.
-- [ ] Log in: tapping "Forgot password?" navigates; the touch area is the full 36 dp pill.
-- [ ] Log in with a wrong password: the red banner "Incorrect email or password" appears above the fields, and the fields themselves stay neutral.
-- [ ] Sign up: submit empty, and full name, email, password and terms all show their own error.
-- [ ] Sign up: a valid email turns the field green with "Looks good". Typing a password fills 1–4 segments.
-- [ ] Sign up: tapping **Terms** opens the browser and does *not* toggle the checkbox. Tapping the rest of the label toggles it.
-- [ ] After sign-up, the console shows `users/{uid}` with `displayName = "Amira Ben Salah"` and `marketingNotificationsEnabled` matching the checkbox.
-- [ ] Verify email matches Figma 02.6: sent-to card, three numbered steps, "Open email app" + "I've verified", grey "Resend in 0:60" counting down.
-- [ ] Tap "I've verified" before clicking the link: the steps card is replaced by "Your email isn't verified yet" + "Can't find it?" (Figma 02.7), and the footer becomes a blue "Resend link" when the countdown ends.
-- [ ] "Change" signs out and opens Sign up.
-- [ ] Verification → All set → "Start shopping" lands on Home, and Back exits the app (no return to auth).
-- [ ] Arabic: everything mirrors, the progress bar fills from the right, and the "1/2" sits on the left. Compare Log in with Figma `13.4 · Log in · Arabic (RTL)`: Cairo Bold 24 title, fields and buttons mirrored, social buttons keep their order mirrored too.
-- [ ] Dark: compare Log in with Figma `13.2 · Log in · dark`.
-- [ ] Every field is a pill (fully rounded), like the buttons.
-- [ ] The grep in §10 returns nothing, and the app builds without Iconsax.
+- [ ] Welcome → Continue with email → Sign up (1/2) → Create account → Verify email (2/2) shows the typed address.
+- [ ] Sign up: "Looks good" appears under a valid email; empty fields show their error under the field; Create account without the Terms shows the terms error.
+- [ ] Verify: the resend line counts down from 0:60, then says "Resend link"; "I've verified" shows the red toast and the "Can't find it?" card (02.7); its × goes back to the steps (02.6).
+- [ ] Back on Verify goes to Welcome (signed out); "Change" goes to Sign up.
+- [ ] Log in: × clears the email; Forgot password opens 02.4; "Create account" opens Sign up; back goes to Welcome when opened from onboarding.
+- [ ] Forgot password: Send reset link → green "Check your inbox" card, a toast at the bottom, "Open email app" opens the mail app (or a toast says there is none).
+- [ ] No `AppMessageBanner`, `AppAuthHeader`, `AppAuthFooterLink`, `ForgetPassword` or `ResetPassword` left: `grep -rnE "AppMessageBanner|AppAuthHeader|AppAuthFooterLink|ForgetPassword|ResetPassword" app/src/main/java` returns nothing.
+- [ ] Arabic (Figma 13.4) and dark (13.2): every screen mirrors, arrows flip, cards get the dark outline.
