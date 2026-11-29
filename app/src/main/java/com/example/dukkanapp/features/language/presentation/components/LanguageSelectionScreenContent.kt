@@ -1,26 +1,41 @@
 package com.example.dukkanapp.features.language.presentation.components
 
-
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import com.example.dukkanapp.R
-import com.example.dukkanapp.core.common.components.buttons.AppPrimaryButton
+import com.example.dukkanapp.core.common.components.AppLogo
+import com.example.dukkanapp.core.common.components.AppLogoSize
+import com.example.dukkanapp.core.common.components.buttons.AppButton
 import com.example.dukkanapp.core.common.components.scaffold.AppScaffold
+import com.example.dukkanapp.core.common.components.selection.AppOptionLeading
+import com.example.dukkanapp.core.common.components.selection.AppOptionRow
+import com.example.dukkanapp.core.theme.AppDimens
+import com.example.dukkanapp.core.theme.AppPreviews
 import com.example.dukkanapp.core.theme.AppTheme
-import com.example.dukkanapp.core.utils.extension.clearFocusOnTap
+import com.example.dukkanapp.core.utils.constants.AppIcons
+import com.example.dukkanapp.features.language.domain.model.LanguageModel
 import com.example.dukkanapp.features.language.presentation.logic.LanguageSelectionIntent
 import com.example.dukkanapp.features.language.presentation.logic.LanguageSelectionUiState
+import com.example.dukkanapp.features.language.presentation.model.toUiModel
 
-
+/** Figma 01.2 · Language. */
 @Composable
 fun LanguageSelectionScreenContent(
     state: LanguageSelectionUiState,
@@ -28,106 +43,80 @@ fun LanguageSelectionScreenContent(
 ) {
     AppScaffold(
         bottomBar = {
-            AppPrimaryButton(
+            AppButton(
                 text = stringResource(R.string.action_continue),
                 onClick = { onIntent(LanguageSelectionIntent.ContinueClicked) },
+                trailingIcon = painterResource(AppIcons.ArrowRight),
                 isLoading = state.isSaving,
                 modifier = Modifier
-                    .padding(horizontal = AppDimens.spaceMd, vertical = AppDimens.spaceLg)
-
+                    .fillMaxWidth()
+                    .navigationBarsPadding()
+                    .padding(horizontal = AppDimens.screenPadding, vertical = AppDimens.space16),
             )
         },
     ) { padding ->
-        LazyColumn(
-            contentPadding = padding,
-
+        Column(
             modifier = Modifier
-                .clearFocusOnTap()
-                .padding(horizontal = AppDimens.screenHorizontalPadding),
+                .fillMaxSize()
+                .padding(padding)
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = AppDimens.screenPadding),
         ) {
-            item {
-                Text(
-                    text = stringResource(R.string.language_selection_title),
-                    style = MaterialTheme.typography.titleLarge,
-                )
-            }
-            item {
-                Spacer(Modifier.height(AppDimens.spaceSm))
-            }
-            item {
-                Text(
-                    text = stringResource(R.string.language_selection_subtitle),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-            item {
-                Spacer(Modifier.height(AppDimens.spaceLg))
-            }
-
-            item {
-                Text(
-                    text = stringResource(R.string.language_selection_you_selected),
-                    style = MaterialTheme.typography.titleSmall,
-                )
-            }
-            item {
-                Spacer(Modifier.height(AppDimens.spaceSm))
-            }
-            state.selectedLanguage?.let { selected ->
-                item(key = "selected_${selected.code}") {
-                    LanguageItemCard(
-                        language = selected,
-                        isSelected = true,
-                        isHighlightedStyle = true,
-                        onClick = {},
+            Spacer(Modifier.height(AppDimens.space16))
+            AppLogo(size = AppLogoSize.Small)
+            Spacer(Modifier.height(AppDimens.space16))
+            LanguageHeroCard(
+                languages = state.languages,
+                selectedCode = state.selectedCode,
+                onSelect = { onIntent(LanguageSelectionIntent.LanguageSelected(it)) },
+            )
+            Spacer(Modifier.height(AppDimens.space16))
+            Text(
+                text = stringResource(R.string.language_title),
+                style = MaterialTheme.typography.headlineMedium,
+                color = AppTheme.colors.textPrimary,
+                modifier = Modifier.semantics { heading() },
+            )
+            Spacer(Modifier.height(AppDimens.space4))
+            Text(
+                text = stringResource(R.string.language_subtitle),
+                style = MaterialTheme.typography.bodySmall,
+                color = AppTheme.colors.textSecondary,
+            )
+            Spacer(Modifier.height(AppDimens.space16))
+            Column(
+                modifier = Modifier.selectableGroup(),
+                verticalArrangement = Arrangement.spacedBy(AppDimens.space12),
+            ) {
+                state.languages.forEach { language ->
+                    AppOptionRow(
+                        title = language.title,
+                        subtitle = stringResource(language.subtitleRes),
+                        selected = language.code == state.selectedCode,
+                        onClick = { onIntent(LanguageSelectionIntent.LanguageSelected(language.code)) },
+                        leading = AppOptionLeading.Code(language.badge),
                     )
                 }
             }
-            item {
-                Spacer(Modifier.height(AppDimens.spaceLg))
-            }
-
-
-            item {
-                Text(
-                    text = stringResource(R.string.language_selection_all_languages),
-                    style = MaterialTheme.typography.titleSmall,
-                )
-            }
-            item {
-                Spacer(Modifier.height(AppDimens.spaceSm))
-            }
-            item {
-                LanguageSearchField(
-                    query = state.query,
-                    onQueryChange = { onIntent(LanguageSelectionIntent.QueryChanged(it)) },
-                )
-            }
-
-            items(state.filteredLanguages, key = { it.code }) { language ->
-                LanguageItemCard(
-                    language = language,
-                    isSelected = language.code == state.selectedCode,
-                    isHighlightedStyle = false,
-                    onClick = { onIntent(LanguageSelectionIntent.LanguageSelected(language.code)) },
-                    modifier = Modifier.padding(vertical = AppDimens.space2Xs)
-                )
-            }
+            Spacer(Modifier.height(AppDimens.space16))
+            LanguageTip()
+            Spacer(Modifier.height(AppDimens.space16))
         }
     }
 }
 
-@Preview(name = "English", locale = "en")
-@Preview(name = "French", locale = "fr")
-@Preview(name = "Arabic", locale = "ar")
+@AppPreviews
 @Composable
-private fun LanguageSelectionScreenPreview() {
+private fun LanguageSelectionPreview() {
     AppTheme {
         LanguageSelectionScreenContent(
             state = LanguageSelectionUiState(
-                selectedCode = "ar",
-                languages = emptyList(), // swap in fake LanguageUiModel list to preview real rows
+                languages = listOf(
+                    LanguageModel("ar", "العربية"),
+                    LanguageModel("fr", "Français"),
+                    LanguageModel("en", "English", isDeviceLanguage = true),
+                ).map { it.toUiModel() },
+                selectedCode = "en",
             ),
             onIntent = {},
         )
