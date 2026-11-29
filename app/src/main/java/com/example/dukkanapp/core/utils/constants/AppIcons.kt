@@ -63,6 +63,13 @@ object AppIcons {
     @DrawableRes
     val Mail = R.drawable.ic_lucide_mail
 
+    /** Not on the Figma icon sheet: used by 02.6 / 02.7 (verify email header and "Open email app"). */
+    @DrawableRes
+    val MailCheck = R.drawable.ic_lucide_mail_check
+
+    @DrawableRes
+    val MailOpen = R.drawable.ic_lucide_mail_open
+
     @DrawableRes
     val Lock = R.drawable.ic_lucide_lock
 
