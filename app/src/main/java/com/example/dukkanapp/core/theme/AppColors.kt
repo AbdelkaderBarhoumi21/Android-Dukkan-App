@@ -67,6 +67,11 @@ data class AppColors(
     val skeletonHighlight: Color,
     val textPoints: Color,
     val textFlash: Color,
+
+    // Decorative: confetti on 02.5 All set (Figma confetti/*). Never use them for meaning.
+    val confettiRose: Color,
+    val confettiSky: Color,
+    val confettiBlue: Color,
 )
 
 internal val LightAppColors = AppColors(
@@ -118,6 +123,9 @@ internal val LightAppColors = AppColors(
     skeletonHighlight = AppPalette.SkeletonHighlight,
     textPoints = AppPalette.Amber800,
     textFlash = AppPalette.Orange600,
+    confettiRose = AppPalette.Rose500,
+    confettiSky = AppPalette.Blue300,
+    confettiBlue = AppPalette.Blue500,
 )
 
 /** Official Figma `1.2 · Dark mode` values. Fields marked "derived" are ours (see doc 03). */
@@ -170,6 +178,9 @@ internal val DarkAppColors = AppColors(
     skeletonHighlight = AppPalette.Night700,
     textPoints = AppPalette.Amber300,
     textFlash = AppPalette.Orange400,
+    confettiRose = AppPalette.Rose500,
+    confettiSky = AppPalette.Blue300,
+    confettiBlue = AppPalette.Blue400,
 )
 
 internal val LocalAppColors = staticCompositionLocalOf<AppColors> {

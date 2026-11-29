@@ -66,7 +66,7 @@ private fun AppColors.asNamedList(): List<Pair<String, Color>> = listOf(
     "inverse" to inverse, "onInverse" to onInverse, "scrim" to scrim, "shadow" to shadow,
     "iconWishlist" to iconWishlist, "iconSilver" to iconSilver, "borderSubtle" to borderSubtle,
     "handle" to handle, "skeleton" to skeleton, "skeletonHighlight" to skeletonHighlight,
-    "textPoints" to textPoints, "textFlash" to textFlash,
+    "textPoints" to textPoints, "textFlash" to textFlash, "confettiRose" to confettiRose, "confettiSky" to confettiSky, "confettiBlue" to confettiBlue,
 )
 
 @Composable
