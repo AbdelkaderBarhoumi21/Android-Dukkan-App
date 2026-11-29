@@ -10,7 +10,7 @@ core/common/components/
 ├── display/     AppBadge.kt · AppPriceText.kt · AppQuantity.kt · AppAvatar.kt ·
 │                AppPagerIndicator.kt · AppProgressBar.kt · AppStatusSteps.kt
 ├── feedback/    AppToast.kt · AppToastHost.kt · AppEmptyState.kt · AppSkeleton.kt
-├── banner/      AppMessageBanner.kt (already there: rewrite it)
+├── feedback/    AppNoticeCard.kt (replaces banner/AppMessageBanner.kt)
 └── list/        AppListRow.kt
 ```
 
@@ -82,13 +82,21 @@ fun AppCheckbox(
     enabled: Boolean = true,
 ) {
     val colors = AppTheme.colors
-    val fill by animateColorAsState(if (checked) colors.brand else colors.card, label = "checkboxFill")
+    val fill by animateColorAsState(
+        if (checked) colors.brand else colors.card,
+        label = "checkboxFill"
+    )
 
     Row(
         modifier = modifier
             .heightIn(min = AppDimens.touchTargetMin)
             .alpha(if (enabled) 1f else 0.5f)
-            .toggleable(value = checked, enabled = enabled, role = Role.Checkbox, onValueChange = onCheckedChange),
+            .toggleable(
+                value = checked,
+                enabled = enabled,
+                role = Role.Checkbox,
+                onValueChange = onCheckedChange,
+            ),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(AppDimens.space8),
     ) {
@@ -96,7 +104,10 @@ fun AppCheckbox(
             modifier = Modifier
                 .size(AppDimens.checkbox)
                 .background(fill, CheckboxShape)
-                .then(if (checked) Modifier else Modifier.border(AppDimens.strokeControl, colors.borderControl, CheckboxShape)),
+                .then(
+                    if (checked) Modifier
+                    else Modifier.border(AppDimens.strokeControl, colors.borderControl, CheckboxShape)
+                ),
             contentAlignment = Alignment.Center,
         ) {
             if (checked) {
@@ -160,10 +171,16 @@ fun AppRadio(selected: Boolean, modifier: Modifier = Modifier) {
     Box(modifier = modifier.size(AppDimens.radio), contentAlignment = Alignment.Center) {
         if (selected) {
             Box(
-                modifier = Modifier.size(AppDimens.radio).background(colors.brand, CircleShape),
+                modifier = Modifier
+                    .size(AppDimens.radio)
+                    .background(colors.brand, CircleShape),
                 contentAlignment = Alignment.Center,
             ) {
-                Box(Modifier.size(AppDimens.radioDot).background(colors.card, CircleShape))
+                Box(
+                    Modifier
+                        .size(AppDimens.radioDot)
+                        .background(colors.card, CircleShape)
+                )
             }
         } else {
             Box(
@@ -211,16 +228,27 @@ import com.example.dukkanapp.core.theme.appShadow
 @Composable
 fun AppSwitch(
     checked: Boolean,
-    onCheckedChange: ((Boolean) -> Unit)?,
+    onCheckChange: ((Boolean) -> Unit)?,
     modifier: Modifier = Modifier,
-    enabled: Boolean = true,
+    enabled: Boolean = true
 ) {
     val colors = AppTheme.colors
-    val track by animateColorAsState(if (checked) colors.brand else colors.border, label = "switchTrack")
-    val thumbOffset by animateDpAsState(if (checked) AppDimens.switchThumbOffset else Dp.Hairline, label = "switchThumb")
+    val track by animateColorAsState(
+        if (checked) colors.brand else colors.border,
+        label = "switchTrack"
+    )
+    val thumbOffset by animateDpAsState(
+        if (checked) AppDimens.switchThumbOffset else Dp.Hairline,
+        label = "switchThumbOffset"
+    )
 
-    val toggle = if (onCheckedChange != null) {
-        Modifier.toggleable(checked, enabled = enabled, role = Role.Switch, onValueChange = onCheckedChange)
+    val toggle = if (onCheckChange != null) {
+        Modifier.toggleable(
+            value = checked,
+            onValueChange = onCheckChange,
+            role = Role.Switch,
+            enabled = enabled
+        )
     } else {
         Modifier // the parent row is toggleable (list row with a switch)
     }
@@ -228,16 +256,22 @@ fun AppSwitch(
     Box(
         modifier = modifier
             .then(toggle)
-            .size(width = AppDimens.switchWidth, height = AppDimens.switchHeight)
+            .size(
+                width = AppDimens.switchWidth,
+                height = AppDimens.switchHeight
+            )
             .background(track, AppPillShape)
             .padding(AppDimens.switchPadding),
-        contentAlignment = Alignment.CenterStart,
+        contentAlignment = Alignment.CenterStart
     ) {
         Box(
-            Modifier
+            modifier = Modifier
                 .offset(x = thumbOffset)
                 .size(AppDimens.switchThumb)
-                .appShadow(AppTheme.shadows.card, CircleShape)
+                .appShadow(
+                    AppTheme.shadows.card,
+                    CircleShape
+                )
                 .background(colors.card, CircleShape)
         )
     }
@@ -267,7 +301,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.selection.selectable
@@ -285,6 +319,12 @@ import com.example.dukkanapp.core.theme.AppDimens
 import com.example.dukkanapp.core.theme.AppPillShape
 import com.example.dukkanapp.core.theme.AppTheme
 
+/**
+ * Figma `4.1 · Chip`:
+ * [Outline] choice chip (selected = soft blue + blue border),
+ * [Dark] filter trigger (opens the filter sheet),
+ * [Brand] solid "All" pill at the start of a category row.
+ */
 enum class AppChipVariant { Outline, Dark, Brand }
 
 @Composable
@@ -296,18 +336,26 @@ fun AppChip(
     leadingIcon: Painter? = null,
     variant: AppChipVariant = AppChipVariant.Outline,
 ) {
-    val c = AppTheme.colors
+    val colors = AppTheme.colors
     val fill: Color
     val stroke: Color?
     val content: Color
     when (variant) {
         AppChipVariant.Outline -> {
-            fill = if (selected) c.brandSoft else c.card
-            stroke = if (selected) c.brand else c.border
-            content = if (selected) c.brandSoftText else c.textLabel
+            fill = if (selected) colors.brandSoft else colors.card
+            stroke = if (selected) colors.brand else colors.border
+            content = if (selected) colors.brandSoftText else colors.textLabel
         }
-        AppChipVariant.Dark -> { fill = c.inverse; stroke = null; content = c.onInverse }
-        AppChipVariant.Brand -> { fill = c.brand; stroke = null; content = c.onBrand }
+        AppChipVariant.Dark -> {
+            fill = colors.inverse
+            stroke = null
+            content = colors.onInverse
+        }
+        AppChipVariant.Brand -> {
+            fill = colors.brand
+            stroke = null
+            content = colors.onBrand
+        }
     }
     val click = if (variant == AppChipVariant.Dark) {
         Modifier.clickable(role = Role.Button, onClick = onClick)
@@ -317,7 +365,7 @@ fun AppChip(
 
     Row(
         modifier = modifier
-            .height(AppDimens.chip)
+            .heightIn(min = AppDimens.chip)
             .clip(AppPillShape)
             .background(fill)
             .then(if (stroke != null) Modifier.border(AppDimens.strokeThin, stroke, AppPillShape) else Modifier)
@@ -326,7 +374,9 @@ fun AppChip(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(AppDimens.space8),
     ) {
-        leadingIcon?.let { Icon(it, null, tint = content, modifier = Modifier.size(AppDimens.iconXs)) }
+        leadingIcon?.let {
+            Icon(painter = it, contentDescription = null, tint = content, modifier = Modifier.size(AppDimens.iconXs))
+        }
         Text(text, style = MaterialTheme.typography.labelMedium, color = content)
     }
 }
@@ -404,17 +454,27 @@ fun AppBadge(
         AppBadgeVariant.LowStock, AppBadgeVariant.Rating, AppBadgeVariant.Code -> SolidColor(c.warningSoft) to c.warningText
         AppBadgeVariant.FreeDelivery, AppBadgeVariant.Applied -> SolidColor(c.successSoft) to c.successText
     }
-    val style = MaterialTheme.typography.labelSmall // Figma "Badge/*": M3/labelSmall 10.5/14 Bold
+    // Figma "Badge/*": M3/labelSmall 10.5/14 Bold
+    val style = MaterialTheme.typography.labelSmall
 
     Row(
         modifier = modifier
-            .height(AppDimens.badge)
+            .height(
+                AppDimens.badge
+            )
             .background(fill, AppPillShape)
             .padding(horizontal = AppDimens.space8),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(AppDimens.space2),
+        horizontalArrangement = Arrangement.spacedBy(AppDimens.space2)
     ) {
-        leadingIcon?.let { Icon(it, null, tint = content, modifier = Modifier.size(AppDimens.iconXxs)) }
+        leadingIcon?.let {
+            Icon(
+                it,
+                null,
+                tint = content,
+                modifier = Modifier.size(AppDimens.iconXxs)
+            )
+        }
         Text(text, style = style, color = content, maxLines = 1)
     }
 }
@@ -449,13 +509,19 @@ import androidx.compose.ui.text.withStyle
 import com.example.dukkanapp.core.theme.AppDimens
 import com.example.dukkanapp.core.theme.AppTheme
 import java.util.Locale
+import kotlin.math.abs
 
+/**
+ * Figma `Price`: amount + smaller currency on one baseline.
+ * Large = product details, Medium = cart total, Small = cards / cart bar, Compact = small highlights.
+ */
 enum class AppPriceSize { Large, Medium, Small, Compact }
 
 /** 279000 → "279.000". Tunisian dinar has 3 decimals; always Latin digits. */
 fun formatTnd(millimes: Long): String =
-    String.format(Locale.ROOT, "%d.%03d", millimes / 1000, kotlin.math.abs(millimes % 1000))
+    String.format(Locale.ROOT, "%d.%03d", millimes / 1000, abs(millimes % 1000))
 
+/** Prices are integer millimes (1 TND = 1000 millimes) from Firestore to here. Never a Double. */
 @Composable
 fun AppPriceText(
     millimes: Long,
@@ -533,7 +599,6 @@ package com.example.dukkanapp.core.common.components.display
 
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
@@ -564,10 +629,6 @@ import com.example.dukkanapp.core.utils.constants.AppIcons
 
 enum class AppStepperStyle { Compact, Large }
 
-/**
- * Figma `Add button` → `Qty stepper` / `Cart stepper`.
- * 0 → "+" button. 1 → trash · 1 · +. 2+ → − · n · +.
- */
 @Composable
 fun AppQuantityControl(
     quantity: Int,
@@ -576,19 +637,23 @@ fun AppQuantityControl(
     onRemove: () -> Unit,
     modifier: Modifier = Modifier,
     style: AppStepperStyle = AppStepperStyle.Compact,
-    canIncrease: Boolean = true,
+    canIncrease: Boolean = true
 ) {
-    // Cross-fade between "+" and the stepper, like the Figma prototype.
-    AnimatedContent(targetState = quantity == 0, label = "addToStepper", modifier = modifier) { isEmpty ->
+    AnimatedContent(
+        targetState = quantity == 0, label = "addToStepper", modifier = modifier
+    ) { isEmpty ->
         if (isEmpty) {
-            AppAddButton(onClick = onIncrease, enabled = canIncrease)
+            AppAddButton(
+                onClick = onIncrease,
+                enabled = canIncrease
+            )
+
         } else {
-            AppStepper(quantity, onIncrease, onDecrease, onRemove, style, canIncrease)
+
         }
     }
 }
 
-/** Figma `Add button`: 32 circle. [filled] = brand fill with a white plus. */
 @Composable
 fun AppAddButton(
     onClick: () -> Unit,
@@ -600,47 +665,56 @@ fun AppAddButton(
     Box(
         modifier = modifier
             .size(AppDimens.addButton)
-            .appShadow(AppTheme.shadows.card, CircleShape)
-            .clip(CircleShape)
+            .appShadow(
+                AppTheme.shadows.card, CircleShape
+            )
+            .clip(
+                CircleShape
+            )
             .background(if (filled) c.brand else c.card)
-            .clickable(enabled = enabled, role = Role.Button, onClick = onClick),
-        contentAlignment = Alignment.Center,
+            .clickable(
+                enabled = enabled, onClick = onClick, role = Role.Button
+            ),
+        contentAlignment = Alignment.Center
     ) {
         Icon(
             painter = painterResource(AppIcons.Plus),
             contentDescription = stringResource(R.string.cd_add_to_cart),
             tint = if (filled) c.onBrand else c.brand,
-            modifier = Modifier.size(AppDimens.iconSm),
+            modifier = Modifier.size(AppDimens.iconSm)
         )
     }
 }
 
+
 @Composable
-private fun AppStepper(
+fun AppStepper(
     quantity: Int,
     onIncrease: () -> Unit,
     onDecrease: () -> Unit,
     onRemove: () -> Unit,
     style: AppStepperStyle,
-    canIncrease: Boolean,
+    canIncrease: Boolean
 ) {
     val c = AppTheme.colors
     val isLarge = style == AppStepperStyle.Large
     val isRemove = quantity == 1
-
     // Every number comes from AppDimens: the two styles only pick different tokens.
     val height = if (isLarge) AppDimens.cartStepper else AppDimens.stepper
     val minWidth = if (isLarge) AppDimens.cartStepperWidth else AppDimens.stepperWidth
     val buttonSize = if (isLarge) AppDimens.cartStepperButton else AppDimens.stepperButton
     val iconSize = if (isLarge) AppDimens.iconSm else AppDimens.iconXs
-    val countStyle = if (isLarge) MaterialTheme.typography.titleMedium else MaterialTheme.typography.titleSmall
+    val countStyle =
+        if (isLarge) MaterialTheme.typography.titleMedium else MaterialTheme.typography.titleSmall
 
     Row(
         modifier = Modifier
             .height(height)
             .widthIn(min = minWidth)
-            .background(if (isLarge) c.field else c.brand, AppPillShape),
-        verticalAlignment = Alignment.CenterVertically,
+            .background(
+                if (isLarge) c.field else c.brand, AppPillShape
+            ),
+        verticalAlignment = Alignment.CenterVertically
     ) {
         StepperButton(
             icon = if (isRemove) AppIcons.Trash2 else AppIcons.Minus,
@@ -649,13 +723,13 @@ private fun AppStepper(
             circleSize = buttonSize,
             iconSize = iconSize,
             circle = if (isLarge) c.card else Color.Transparent,
-            tint = if (isLarge) c.textPrimary else c.onBrand,
+            tint = if (isLarge) c.textPrimary else c.onBrand
         )
         Text(
             text = quantity.toString(),
             style = countStyle,
             color = if (isLarge) c.textPrimary else c.onBrand,
-            modifier = Modifier.weight(1f, fill = false),
+            modifier = Modifier.weight(1f, fill = false)
         )
         StepperButton(
             icon = AppIcons.Plus,
@@ -664,11 +738,14 @@ private fun AppStepper(
             enabled = canIncrease,
             circleSize = buttonSize,
             iconSize = iconSize,
-            circle = if (isLarge) c.brand else c.card.copy(alpha = 0.22f),
-            tint = c.onBrand,
+            circle = if (isLarge) c.brand else c.card.copy(alpha = 0.27f),
+            tint = c.onBrand
         )
     }
+
+
 }
+
 
 /**
  * The touch area is a square as tall as the pill (32 or 52), so each end is easy to hit.
@@ -693,30 +770,19 @@ private fun StepperButton(
             .clickable(enabled = enabled, role = Role.Button, onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
-        Box(Modifier.size(circleSize).background(circle, CircleShape), contentAlignment = Alignment.Center) {
-            Icon(painterResource(icon), contentDescription, tint = tint, modifier = Modifier.size(iconSize))
+        Box(
+            Modifier
+                .size(circleSize)
+                .background(circle, CircleShape),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(
+                painter = painterResource(icon),
+                contentDescription,
+                tint = tint,
+                modifier = Modifier.size(iconSize)
+            )
         }
-    }
-}
-
-// ── AppCountBubble.kt (its own file in display/) ──
-
-/** Figma `Count bubble`: 30 brand circle with a 2.5 white ring. */
-@Composable
-fun AppCountBubble(count: Int, modifier: Modifier = Modifier) {
-    val c = AppTheme.colors
-    Box(
-        modifier = modifier
-            .size(AppDimens.countBubble)
-            .background(c.brand, CircleShape)
-            .border(AppDimens.strokeBubble, c.card, CircleShape),
-        contentAlignment = Alignment.Center,
-    ) {
-        Text(
-            text = if (count > 99) "99+" else count.toString(),
-            style = AppTheme.textStyles.labelStrong,
-            color = c.onBrand,
-        )
     }
 }
 ```
@@ -755,14 +821,9 @@ package com.example.dukkanapp.core.common.components.display
 
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -771,13 +832,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.Dp
 import com.example.dukkanapp.core.theme.AppDimens
 import com.example.dukkanapp.core.theme.AppTheme
-import com.example.dukkanapp.core.utils.constants.AppIcons
 
-enum class AppAvatarSize(val size: Dp) {
+enum class AppAvatarSize(
+    val size: Dp
+) {
     Small(AppDimens.avatarSm),
     Medium(AppDimens.avatarMd),
     Header(AppDimens.avatarHeader),
@@ -786,41 +847,31 @@ enum class AppAvatarSize(val size: Dp) {
 
 @Composable
 fun AppAvatar(
-    initials: String,
+    initial: String,
     modifier: Modifier = Modifier,
     photo: Painter? = null,
-    size: AppAvatarSize = AppAvatarSize.Medium,
+    size: AppAvatarSize = AppAvatarSize.Medium
 ) {
     Box(
         modifier = modifier
             .size(size.size)
             .clip(CircleShape)
             .background(AppTheme.colors.brandRing),
-        contentAlignment = Alignment.Center,
+        contentAlignment = Alignment.Center
     ) {
         if (photo != null) {
-            Image(photo, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.size(size.size))
+            Image(
+                painter = photo,
+                contentDescription = null,
+                contentScale = ContentScale.Crop,
+                modifier = Modifier.size(size.size)
+            )
         } else {
-            Text(initials.take(2).uppercase(), style = MaterialTheme.typography.labelLarge, color = AppTheme.colors.brandSoftText)
-        }
-    }
-}
-
-/** Figma `Rating`: "★ 4.8 (1.2k)" and, if given, "⚡ 25 min". */
-@Composable
-fun AppRating(value: String, count: String?, modifier: Modifier = Modifier, eta: String? = null) {
-    val c = AppTheme.colors
-    val style = MaterialTheme.typography.labelSmall
-    Row(modifier = modifier, verticalAlignment = Alignment.CenterVertically) {
-        Icon(painterResource(AppIcons.StarFilled), null, tint = c.gold, modifier = Modifier.size(AppDimens.iconXxs))
-        Spacer(Modifier.width(AppDimens.space4))
-        Text(if (count != null) "$value ($count)" else value, style = style, color = c.textLabel)
-        if (eta != null) {
-            Spacer(Modifier.width(AppDimens.space12))
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(AppDimens.space4)) {
-                Icon(painterResource(AppIcons.Zap), null, tint = c.brand, modifier = Modifier.size(AppDimens.iconXxs))
-                Text(eta, style = style, color = c.brand)
-            }
+            Text(
+                text = initial.take(2).uppercase(),
+                style = MaterialTheme.typography.labelLarge,
+                color = AppTheme.colors.brandSoftText
+            )
         }
     }
 }
@@ -832,7 +883,7 @@ fun AppRating(value: String, count: String?, modifier: Modifier = Modifier, eta:
 
 | Part | Spec |
 |---|---|
-| Pager dot (inactive) | `pagerIndicatorSize` (6) circle, `border` |
+| Pager dot (inactive) | `pagerIndicatorSize` (6) circle, `border`, **8 dp apart** (`space8`) |
 | Pager dot (active) | `pagerIndicatorSelectedWidth` × `pagerIndicatorSize` (22 × 6) pill, `brand`. The width animates |
 | Progress bar (sign-up "1/2") | `progressTrack` (4) track, `border`, with a `brand` fill and animated progress |
 
@@ -840,15 +891,66 @@ fun AppRating(value: String, count: String?, modifier: Modifier = Modifier, eta:
 package com.example.dukkanapp.core.common.components.display
 
 import androidx.compose.animation.core.animateDpAsState
-import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.size
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.tooling.preview.Preview
+import com.example.dukkanapp.R
+import com.example.dukkanapp.core.theme.AppDimens
+import com.example.dukkanapp.core.theme.AppPillShape
+import com.example.dukkanapp.core.theme.AppTheme
+
+/** Figma `Pager`: 6 dp dots, 8 dp apart; the current one is a 22 × 6 `brand` pill. */
+@Composable
+fun AppPagerIndicator(
+    pageCount: Int,
+    currentPage: Int,
+    modifier: Modifier = Modifier,
+) {
+    val description = stringResource(R.string.cd_pager_indicator, currentPage + 1, pageCount)
+    Row(
+        modifier = modifier.semantics { contentDescription = description },
+        horizontalArrangement = Arrangement.spacedBy(AppDimens.space8),
+    ) {
+        repeat(pageCount) { index ->
+            val selected = index == currentPage
+            val width by animateDpAsState(
+                targetValue = if (selected) AppDimens.pagerIndicatorSelectedWidth else AppDimens.pagerIndicatorSize,
+                label = "dotWidth",
+            )
+            Box(
+                Modifier
+                    .size(width = width, height = AppDimens.pagerIndicatorSize)
+                    .background(if (selected) AppTheme.colors.brand else AppTheme.colors.border, AppPillShape),
+            )
+        }
+    }
+}
+
+@Preview
+@Composable
+private fun AppPagerIndicatorPreview() {
+    AppTheme { AppPagerIndicator(pageCount = 3, currentPage = 1) }
+}
+```
+
+```kotlin
+package com.example.dukkanapp.core.common.components.display
+
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
@@ -860,31 +962,22 @@ import com.example.dukkanapp.core.theme.AppPillShape
 import com.example.dukkanapp.core.theme.AppTheme
 
 @Composable
-fun AppPagerIndicator(pageCount: Int, currentPage: Int, modifier: Modifier = Modifier) {
-    Row(modifier = modifier, horizontalArrangement = Arrangement.spacedBy(AppDimens.space4)) {
-        repeat(pageCount) { index ->
-            val selected = index == currentPage
-            val width by animateDpAsState(
-                if (selected) AppDimens.pagerIndicatorSelectedWidth else AppDimens.pagerIndicatorSize,
-                label = "dotWidth",
-            )
-            Box(
-                Modifier
-                    .size(width = width, height = AppDimens.pagerIndicatorSize)
-                    .background(if (selected) AppTheme.colors.brand else AppTheme.colors.border, AppPillShape)
-            )
-        }
-    }
-}
-
-@Composable
-fun AppProgressBar(progress: Float, modifier: Modifier = Modifier) {
-    val animated by animateFloatAsState(progress.coerceIn(0f, 1f), label = "progress")
+fun AppProgressBar(
+    progress: Float,
+    modifier: Modifier = Modifier
+) {
+    val animated by animateFloatAsState(
+        progress.coerceIn(0f, 1f), label = "progress"
+    )
     Box(
         modifier = modifier
             .height(AppDimens.progressTrack)
             .background(AppTheme.colors.border, AppPillShape)
-            .semantics { progressBarRangeInfo = ProgressBarRangeInfo(animated, 0f..1f) },
+            .semantics {
+                progressBarRangeInfo = ProgressBarRangeInfo(
+                    animated, 0f..1f
+                )
+            }
     ) {
         Box(
             Modifier
@@ -892,6 +985,7 @@ fun AppProgressBar(progress: Float, modifier: Modifier = Modifier) {
                 .fillMaxWidth(animated)
                 .background(AppTheme.colors.brand, AppPillShape)
         )
+
     }
 }
 ```
@@ -944,32 +1038,79 @@ import com.example.dukkanapp.core.utils.constants.AppIcons
 data class AppStep(val label: String, val icon: Int)
 
 @Composable
-fun AppStatusSteps(steps: List<AppStep>, currentIndex: Int, modifier: Modifier = Modifier) {
+fun AppStatusSteps(
+    steps: List<AppStep>,
+    currentIndex: Int,
+    modifier: Modifier = Modifier
+) {
     val c = AppTheme.colors
-    Row(modifier = modifier, verticalAlignment = Alignment.CenterVertically) {
+    Row(
+        modifier = modifier, verticalAlignment = Alignment.CenterVertically
+    ) {
         steps.forEachIndexed { index, step ->
             when {
                 index < currentIndex -> Box(
-                    Modifier.size(AppDimens.statusStepDone).background(c.brandRing, CircleShape),
-                    contentAlignment = Alignment.Center,
-                ) { Icon(painterResource(AppIcons.Check), null, tint = c.brand, modifier = Modifier.size(AppDimens.iconXxs)) }
+                    modifier = Modifier
+                        .size(
+                            AppDimens.statusStepDone
+                        )
+                        .background(
+                            c.brandRing,
+                            CircleShape
+                        ),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        painter = painterResource(AppIcons.Check),
+                        contentDescription = null,
+                        tint = c.brand,
+                        modifier = Modifier.size(
+                            AppDimens.iconXxs
+                        )
+                    )
+                }
 
                 index == currentIndex -> Row(
-                    Modifier
+                    modifier = Modifier
                         .height(AppDimens.statusStepCurrent)
-                        .background(c.brand, AppPillShape)
-                        .padding(start = AppDimens.space8, end = AppDimens.space12),
+                        .background(
+                            c.brand, AppPillShape
+                        )
+                        .padding(
+                            start = AppDimens.space8,
+                            end = AppDimens.space12
+                        ),
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(AppDimens.space8),
+                    horizontalArrangement = Arrangement.spacedBy(AppDimens.space8)
                 ) {
-                    Icon(painterResource(step.icon), null, tint = c.onBrand, modifier = Modifier.size(AppDimens.iconXs))
-                    Text(step.label, style = AppTheme.textStyles.labelStrong, color = c.onBrand)
+                    Icon(
+                        painter = painterResource(
+                            step.icon
+                        ),
+                        contentDescription = null,
+                        tint = c.onBrand,
+                        modifier = Modifier.size(AppDimens.iconXs)
+                    )
+                    Text(
+                        text = step.label,
+                        style = AppTheme.textStyles.labelStrong, color = c.onBrand
+                    )
                 }
 
                 else -> Box(
-                    Modifier.size(AppDimens.statusStep).background(c.field, CircleShape),
+                    Modifier
+                        .size(AppDimens.statusStep)
+                        .background(c.field, CircleShape),
                     contentAlignment = Alignment.Center,
-                ) { Icon(painterResource(step.icon), null, tint = c.textTertiary, modifier = Modifier.size(AppDimens.iconXxs)) }
+                ) {
+                    Icon(
+                        painterResource(step.icon),
+                        null,
+                        tint = c.textTertiary,
+                        modifier = Modifier.size(AppDimens.iconXxs)
+                    )
+                }
+
             }
             if (index < steps.lastIndex) {
                 Box(
@@ -977,8 +1118,11 @@ fun AppStatusSteps(steps: List<AppStep>, currentIndex: Int, modifier: Modifier =
                         .weight(1f)
                         .padding(horizontal = AppDimens.space2)
                         .height(AppDimens.stepConnector)
-                        .background(if (index < currentIndex) c.brand else c.borderStrong, AppPillShape)
+                        .background(
+                            if (index < currentIndex) c.brand else c.borderStrong, AppPillShape
+                        )
                 )
+
             }
         }
     }
@@ -1216,7 +1360,6 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.LayoutDirection
 import com.example.dukkanapp.R
-import com.example.dukkanapp.core.utils.constants.AppIcons
 import com.example.dukkanapp.core.theme.AppDimens
 import com.example.dukkanapp.core.theme.AppPillShape
 import com.example.dukkanapp.core.theme.AppShadow
@@ -1224,6 +1367,7 @@ import com.example.dukkanapp.core.theme.AppTheme
 import com.example.dukkanapp.core.theme.AppToastTokens
 import com.example.dukkanapp.core.theme.appShadow
 import com.example.dukkanapp.core.theme.appShadowLayers
+import com.example.dukkanapp.core.utils.constants.AppIcons
 
 enum class AppToastType { Success, Error, Warning, Info, Loading }
 
@@ -1270,7 +1414,8 @@ fun AppToast(
     Row(
         modifier = modifier
             .semantics {
-                liveRegion = if (type == AppToastType.Error) LiveRegionMode.Assertive else LiveRegionMode.Polite
+                liveRegion =
+                    if (type == AppToastType.Error) LiveRegionMode.Assertive else LiveRegionMode.Polite
             }
             .heightIn(min = AppDimens.toast)
             .appShadowLayers(tokens.layers, shape)
@@ -1325,7 +1470,12 @@ fun AppToast(
             ToastAction(text = it, status = status, onStatus = tokens.onStatus, onClick = onAction)
         }
         if (onClose != null || timerProgress != null) {
-            ToastClose(status = status, onClose = onClose, timerProgress = timerProgress, isRtl = isRtl)
+            ToastClose(
+                status = status,
+                onClose = onClose,
+                timerProgress = timerProgress,
+                isRtl = isRtl
+            )
         }
     }
 }
@@ -1367,7 +1517,11 @@ private fun ToastCore(type: AppToastType, status: Color, onStatus: Color) {
         modifier = Modifier
             .size(AppDimens.toastCore)
             .appShadow(
-                AppShadow(status.copy(alpha = 0.35f), offsetY = AppDimens.toastCoreShadowY, blur = AppDimens.toastCoreShadowBlur),
+                AppShadow(
+                    status.copy(alpha = 0.35f),
+                    offsetY = AppDimens.toastCoreShadowY,
+                    blur = AppDimens.toastCoreShadowBlur
+                ),
                 CircleShape,
             )
             .background(status, CircleShape)
@@ -1394,7 +1548,12 @@ private fun ToastCore(type: AppToastType, status: Color, onStatus: Color) {
 
 @Composable
 private fun ToastGlyphIcon(icon: Int, tint: Color) {
-    Icon(painterResource(icon), contentDescription = null, tint = tint, modifier = Modifier.size(AppDimens.toastGlyph))
+    Icon(
+        painterResource(icon),
+        contentDescription = null,
+        tint = tint,
+        modifier = Modifier.size(AppDimens.toastGlyph)
+    )
 }
 
 @Composable
@@ -1441,7 +1600,9 @@ private fun ToastClose(
             .size(AppDimens.iconButton)
             .then(
                 if (onClose != null) {
-                    Modifier.clip(CircleShape).clickable(role = Role.Button, onClick = onClose)
+                    Modifier
+                        .clip(CircleShape)
+                        .clickable(role = Role.Button, onClick = onClose)
                 } else {
                     Modifier
                 },
@@ -1527,6 +1688,7 @@ import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.unit.Dp
 import com.example.dukkanapp.core.theme.AppDimens
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
@@ -1577,7 +1739,10 @@ class AppToastState {
 @Composable
 fun rememberAppToastState(): AppToastState = remember { AppToastState() }
 
-/** Top by default. Use [Bottom] when the keyboard or a sheet is open. */
+/**
+ * Top by default. Use [Bottom] when the keyboard or a sheet is open, or when the top of the
+ * screen holds the content the toast is about (Figma 02.4 forgot password).
+ */
 enum class AppToastPlacement { Top, Bottom }
 
 /** Put it last in a full-screen Box, so it draws above the screen. `AppScaffold` does this (doc 13). */
@@ -1586,6 +1751,7 @@ fun AppToastHost(
     state: AppToastState,
     modifier: Modifier = Modifier,
     placement: AppToastPlacement = AppToastPlacement.Top,
+    bottomOffset: Dp = AppDimens.navBar + AppDimens.space12,
 ) {
     val slidePx = with(LocalDensity.current) { AppDimens.toastSlide.roundToPx() }
     val reducedMotion = animationsDisabled()
@@ -1600,18 +1766,27 @@ fun AppToastHost(
                 if (reducedMotion) {
                     enter togetherWith exit
                 } else {
-                    (enter + slideInVertically(tween(240, easing = EaseOutBack)) { -slidePx }) togetherWith
-                        (exit + scaleOut(tween(160), targetScale = 0.96f))
+                    (enter + slideInVertically(
+                        tween(
+                            240,
+                            easing = EaseOutBack
+                        )
+                    ) { -slidePx }) togetherWith
+                            (exit + scaleOut(tween(160), targetScale = 0.96f))
                 }
             },
             modifier = Modifier
                 .align(if (placement == AppToastPlacement.Top) Alignment.TopCenter else Alignment.BottomCenter)
                 .then(
                     if (placement == AppToastPlacement.Top) {
-                        Modifier.statusBarsPadding().padding(top = AppDimens.space8)
+                        Modifier
+                            .statusBarsPadding()
+                            .padding(top = AppDimens.space8)
                     } else {
-                        Modifier.navigationBarsPadding().imePadding()
-                            .padding(bottom = AppDimens.navBar + AppDimens.space12)
+                        Modifier
+                            .navigationBarsPadding()
+                            .imePadding()
+                            .padding(bottom = bottomOffset)
                     },
                 )
                 .padding(horizontal = AppDimens.screenPadding),
@@ -1761,79 +1936,269 @@ Add this string (`values`, `values-ar`, `values-fr`):
 - [ ] Arabic: icon on the right, close on the left, title in Cairo, timer drains the other way.
 - [ ] TalkBack reads the toast without moving focus; Error interrupts.
 
-## 12.12 Message banner (restyle of the existing `AppMessageBanner`)
+### Toasts from a ViewModel
 
-The banner stays the same idea: one message that isn't tied to a field (doc: auth guide 5.4). Only the colors move to tokens, and an icon is added.
+ViewModels send `ShowToast(AppToastMessage)` effects (title / subtitle as `AppUiText`, so no `Context` in the ViewModel); the screen calls `toastState.show(message, context)`. `AppFailure.toToastMessage()` turns any repository failure into an Error toast. Code: `feedback/AppToastMessage.kt`, doc 14 §2.
 
-| `kind` | Fill | Border | Icon and text |
-|---|---|---|---|
-| `Error` | `errorSoft` | `errorBorder` | `error` · `circle-alert` |
-| `Success` | `successSoft` | none | `successText` · `circle-check` |
-| `Info` | `brandSoft` | none | `brandSoftText` · `info` |
+`AppToastHost` takes `bottomOffset` (default `navBar + space12`, for screens with a bottom nav); `AppScaffold(toastBottomOffset = …)` passes it (default `space12`, for screens without one).
+
+## 12.12 Notice card (`AppNoticeCard`, replaces `AppMessageBanner`)
+
+The old banner showed *every* message under a form, errors included. Figma now splits feedback in three (doc 14 §0):
+
+| Kind | Shows as |
+|---|---|
+| a field is wrong | helper text under the field (doc 11) |
+| something happened or failed on the server | **toast** (12.11) |
+| the state of the screen, that stays | **notice card** (this section) |
+
+| Tone | Figma | Look |
+|---|---|---|
+| `Success` | 02.4 "Check your inbox" | `successSoft`, `radiusLg`, title + lines in `successText`, icon `success` |
+| `Neutral` | 02.7 "Can't find it?" | white card, `shadows.card`, `radiusCard`, icon `brand`, lines `textSecondary` |
+
+Errors never use a notice card: they're toasts. Delete `banner/AppMessageBanner.kt`.
 
 ```kotlin
-package com.example.dukkanapp.core.common.components.banner
+package com.example.dukkanapp.core.common.components.feedback
 
-import androidx.compose.foundation.BorderStroke
+import androidx.annotation.DrawableRes
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.tooling.preview.Preview
 import com.example.dukkanapp.core.theme.AppDimens
-import com.example.dukkanapp.core.utils.constants.AppIcons
 import com.example.dukkanapp.core.theme.AppTheme
+import com.example.dukkanapp.core.theme.appShadow
+import com.example.dukkanapp.core.utils.constants.AppIcons
 
-enum class AppMessageKind { Error, Success, Info }
+/**
+ * Inline card that explains the state of the screen (it stays; a toast goes away):
+ * - [Success]: `status/success-soft`, `radius/lg`, everything in `status/success-text`
+ *   (Figma 02.4 "Check your inbox").
+ * - [Neutral]: white card with `Elevation/Card`, `radius/card`, icon in `brand`
+ *   (Figma 02.7 "Can't find it?").
+ *
+ * Errors are never shown here: they go to a toast (doc 12.11).
+ */
+enum class AppNoticeTone { Success, Neutral }
 
 @Composable
-fun AppMessageBanner(
-    message: String,
+fun AppNoticeCard(
+    title: String,
+    @DrawableRes icon: Int,
     modifier: Modifier = Modifier,
-    kind: AppMessageKind = AppMessageKind.Error,
+    tone: AppNoticeTone = AppNoticeTone.Neutral,
+    lines: List<String> = emptyList(),
 ) {
     val c = AppTheme.colors
-    val (fill, content, icon) = when (kind) {
-        AppMessageKind.Error -> Triple(c.errorSoft, c.error, AppIcons.CircleAlert)
-        AppMessageKind.Success -> Triple(c.successSoft, c.successText, AppIcons.CircleCheck)
-        AppMessageKind.Info -> Triple(c.brandSoft, c.brandSoftText, AppIcons.Info)
-    }
+    val isSuccess = tone == AppNoticeTone.Success
+    val shape: Shape = RoundedCornerShape(if (isSuccess) AppDimens.radiusLg else AppDimens.radiusCard)
+    val titleColor: Color = if (isSuccess) c.successText else c.textPrimary
+    val bodyColor: Color = if (isSuccess) c.successText else c.textSecondary
+    val iconColor: Color = if (isSuccess) c.success else c.brand
 
-    Surface(
+    Row(
         modifier = modifier
             .fillMaxWidth()
-            // TalkBack announces the message as soon as it appears.
-            .semantics { liveRegion = LiveRegionMode.Polite },
-        shape = RoundedCornerShape(AppDimens.radiusMd),
-        color = fill,
-        contentColor = content,
-        border = if (kind == AppMessageKind.Error) BorderStroke(AppDimens.strokeThin, c.errorBorder) else null,
+            .then(if (isSuccess) Modifier else Modifier.appShadow(AppTheme.shadows.card, shape))
+            .background(if (isSuccess) c.successSoft else c.card, shape)
+            .semantics { liveRegion = LiveRegionMode.Polite }
+            .padding(AppDimens.space16),
+        horizontalArrangement = Arrangement.spacedBy(AppDimens.space12),
+        verticalAlignment = Alignment.Top,
     ) {
-        Row(
-            modifier = Modifier.padding(horizontal = AppDimens.space16, vertical = AppDimens.space12),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(AppDimens.space8),
-        ) {
-            Icon(painterResource(icon), null, modifier = Modifier.size(AppDimens.icon))
-            Text(text = message, style = MaterialTheme.typography.bodySmall)
+        Icon(
+            painter = painterResource(icon),
+            contentDescription = null,
+            tint = iconColor,
+            modifier = Modifier
+                .padding(top = AppDimens.space2)
+                .size(AppDimens.iconSm),
+        )
+        Column(verticalArrangement = Arrangement.spacedBy(AppDimens.space2)) {
+            Text(title, style = AppTheme.textStyles.bodyStrong, color = titleColor)
+            lines.forEach { line ->
+                Text(line, style = AppTheme.textStyles.supporting, color = bodyColor)
+            }
+        }
+    }
+}
+
+@Preview
+@Composable
+private fun AppNoticeCardPreview() {
+    AppTheme {
+        Column(Modifier.padding(AppDimens.space16), verticalArrangement = Arrangement.spacedBy(AppDimens.space12)) {
+            AppNoticeCard(
+                title = "Check your inbox",
+                icon = AppIcons.Mail,
+                tone = AppNoticeTone.Success,
+                lines = listOf("Link sent to amira@gmail.com", "It expires in 1 hour."),
+            )
+            AppNoticeCard(
+                title = "Can't find it?",
+                icon = AppIcons.Info,
+                lines = listOf("Check Spam or Promotions.", "Links expire after 24 hours."),
+            )
         }
     }
 }
 ```
 
-**Migration:** `isError = true` becomes `kind = AppMessageKind.Error`, and `isError = false` becomes `kind = AppMessageKind.Success`.
+## 12.12b Inline alert (`AppInlineAlert`, Figma 4.4)
+
+A message that belongs to the screen: it stays in place, has **no timer** and closes with ×. Use it for a state the user must act on (02.7 "Your email isn't verified yet"); use a toast for something that just happened.
+
+| Type | Fill | Border | Icon |
+|---|---|---|---|
+| `Error` | `errorSoft` | `errorBorder` 1 dp | `circle-alert` `error` |
+| `Warning` | `warningSoft` | none | `circle-alert` `warning` |
+| `Success` | `successSoft` | none | `circle-check` `success` |
+| `Info` | `brandSoft` | none | `info` `brand` |
+
+`radiusMd`, padding 14 / 14 / 12 / 14, gap `space12`; icon 18 in a 20 slot; title `titleSmall` `textPrimary`, body `bodySmall` `textSecondary` (gap 2); × 16 in `textTertiary`. Title, Body and Close are optional per copy.
+
+```kotlin
+package com.example.dukkanapp.core.common.components.feedback
+
+import androidx.annotation.DrawableRes
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.tooling.preview.Preview
+import com.example.dukkanapp.R
+import com.example.dukkanapp.core.theme.AppDimens
+import com.example.dukkanapp.core.theme.AppTheme
+import com.example.dukkanapp.core.utils.constants.AppIcons
+
+/**
+ * Figma 4.4 `Inline alert`: a message that belongs to the screen, stays in place, has no timer
+ * and closes with ×. Use it when the message explains the current state (02.7 "Your email isn't
+ * verified yet"); use a toast for things that just happened.
+ */
+enum class AppInlineAlertType { Error, Warning, Success, Info }
+
+@Composable
+fun AppInlineAlert(
+    title: String,
+    type: AppInlineAlertType,
+    modifier: Modifier = Modifier,
+    body: String? = null,
+    onClose: (() -> Unit)? = null,
+) {
+    val c = AppTheme.colors
+    val style = inlineAlertStyle(type)
+    val shape = RoundedCornerShape(AppDimens.radiusMd)
+
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .background(style.fill, shape)
+            // Figma: only Error has a border (`status/error-border`).
+            .then(if (style.border != null) Modifier.border(AppDimens.strokeHairline, style.border, shape) else Modifier)
+            .semantics {
+                liveRegion = if (type == AppInlineAlertType.Error) LiveRegionMode.Assertive else LiveRegionMode.Polite
+            }
+            .padding(start = AppDimens.listRowPaddingH, top = AppDimens.listRowPaddingH, end = AppDimens.space12, bottom = AppDimens.listRowPaddingH),
+        horizontalArrangement = Arrangement.spacedBy(AppDimens.space12),
+        verticalAlignment = Alignment.Top,
+    ) {
+        Box(Modifier.size(AppDimens.icon), contentAlignment = Alignment.Center) {
+            Icon(painterResource(style.icon), contentDescription = null, tint = style.iconColor, modifier = Modifier.size(AppDimens.iconMd))
+        }
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(AppDimens.space2)) {
+            Text(title, style = MaterialTheme.typography.titleSmall, color = c.textPrimary)
+            body?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = c.textSecondary) }
+        }
+        if (onClose != null) {
+            Box(
+                modifier = Modifier
+                    .size(AppDimens.icon)
+                    .clip(CircleShape)
+                    .clickable(role = Role.Button, onClick = onClose),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(
+                    painter = painterResource(AppIcons.X),
+                    contentDescription = stringResource(R.string.cd_dismiss),
+                    tint = c.textTertiary,
+                    modifier = Modifier.size(AppDimens.iconSm),
+                )
+            }
+        }
+    }
+}
+
+private class InlineAlertStyle(val fill: Color, val border: Color?, @param:DrawableRes val icon: Int, val iconColor: Color)
+
+@Composable
+private fun inlineAlertStyle(type: AppInlineAlertType): InlineAlertStyle {
+    val c = AppTheme.colors
+    return when (type) {
+        AppInlineAlertType.Error -> InlineAlertStyle(c.errorSoft, c.errorBorder, AppIcons.CircleAlert, c.error)
+        AppInlineAlertType.Warning -> InlineAlertStyle(c.warningSoft, null, AppIcons.CircleAlert, c.warning)
+        AppInlineAlertType.Success -> InlineAlertStyle(c.successSoft, null, AppIcons.CircleCheck, c.success)
+        AppInlineAlertType.Info -> InlineAlertStyle(c.brandSoft, null, AppIcons.Info, c.brand)
+    }
+}
+
+@Preview(showBackground = true)
+@Composable
+private fun AppInlineAlertPreview() {
+    AppTheme {
+        Column(Modifier.padding(AppDimens.space16), verticalArrangement = Arrangement.spacedBy(AppDimens.space12)) {
+            AppInlineAlertType.entries.forEach { type ->
+                AppInlineAlert(
+                    title = "Your email isn't verified yet",
+                    body = "Open the link we sent, then tap I've verified.",
+                    type = type,
+                    onClose = {},
+                )
+            }
+        }
+    }
+}
+```
 
 ## 12.13 List row (Account, Settings)
 
@@ -1988,7 +2353,6 @@ The tile size (72) and icon size (32) are read off the Figma frames: `AppDimens.
 package com.example.dukkanapp.core.common.components.feedback
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -2010,11 +2374,10 @@ import com.example.dukkanapp.core.theme.AppButtonVariant
 import com.example.dukkanapp.core.theme.AppDimens
 import com.example.dukkanapp.core.theme.AppTheme
 
-/** The action under an empty state. Null = no button. */
 data class AppEmptyStateAction(
     val label: String,
     val onClick: () -> Unit,
-    val variant: AppButtonVariant = AppButtonVariant.Primary,
+    val variant: AppButtonVariant = AppButtonVariant.Primary
 )
 
 @Composable
@@ -2023,39 +2386,62 @@ fun AppEmptyState(
     title: String,
     body: String,
     modifier: Modifier = Modifier,
-    action: AppEmptyStateAction? = null,
+    action: AppEmptyStateAction? = null
 ) {
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .padding(horizontal = AppDimens.space32),
-        horizontalAlignment = Alignment.CenterHorizontally,
+            .padding(
+                horizontal = AppDimens.space32
+            ),
+        horizontalAlignment = Alignment.CenterHorizontally
     ) {
         Box(
             modifier = Modifier
-                .size(AppDimens.emptyStateTile)
-                .background(AppTheme.colors.brandSoft, RoundedCornerShape(AppDimens.radiusCard)),
-            contentAlignment = Alignment.Center,
+                .size(
+                    AppDimens.emptyStateTile
+                )
+                .background(
+                    AppTheme.colors.brandSoft,
+                    RoundedCornerShape(AppDimens.radiusCard)
+                ),
+            contentAlignment = Alignment.Center
+
         ) {
-            Icon(icon, contentDescription = null, tint = AppTheme.colors.brand, modifier = Modifier.size(AppDimens.emptyStateIcon))
+            Icon(
+                painter = icon,
+                contentDescription = null,
+                tint = AppTheme.colors.brand,
+                modifier = Modifier.size(AppDimens.emptyStateIcon)
+            )
         }
-        Spacer(Modifier.height(AppDimens.space20))
+        Spacer(
+            Modifier.height(AppDimens.space20)
+        )
+
         Text(
             text = title,
             style = MaterialTheme.typography.headlineSmall,
             color = AppTheme.colors.textPrimary,
-            textAlign = TextAlign.Center,
+            textAlign = TextAlign.Center
         )
-        Spacer(Modifier.height(AppDimens.space8))
+        Spacer(
+            Modifier.height(AppDimens.space20)
+        )
         Text(
             text = body,
             style = MaterialTheme.typography.bodyMedium,
-            color = AppTheme.colors.textSecondary,
-            textAlign = TextAlign.Center,
+            color = AppTheme.colors.textPrimary,
+            textAlign = TextAlign.Center
         )
+
         if (action != null) {
             Spacer(Modifier.height(AppDimens.space24))
-            AppButton(text = action.label, onClick = action.onClick, variant = action.variant)
+            AppButton(
+                action.label,
+                onClick = action.onClick,
+                variant = action.variant
+            )
         }
     }
 }
@@ -2073,7 +2459,7 @@ AppEmptyState(
 )
 ```
 
-Show it only when the data has **loaded** and is empty. While loading, show the skeleton (12.15); on error, show `AppMessageBanner` with Retry. Three different states, three different UIs.
+Show it only when the data has **loaded** and is empty. While loading, show the skeleton (12.15); on error, show an Error toast with a Retry action (12.11). Three different states, three different UIs.
 
 ## 12.15 Skeleton loading with shimmer (`AppSkeletonBox`, `Modifier.shimmer`)
 
@@ -2122,9 +2508,14 @@ private const val SHIMMER_DURATION_MS = 1_200
 internal fun animationsDisabled(): Boolean {
     val resolver = LocalContext.current.contentResolver
     return remember(resolver) {
-        Settings.Global.getFloat(resolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f
+        Settings.Global.getFloat(
+            resolver,
+            Settings.Global.ANIMATOR_DURATION_SCALE,
+            1f
+        ) == 0f
     }
 }
+
 
 /**
  * Paints a soft highlight that sweeps across the content every 1.2 s (Figma 14).
@@ -2161,6 +2552,7 @@ fun Modifier.shimmer(): Modifier = composed {
     }
 }
 
+
 /** One grey placeholder block. Give it a size and the shape of the content it stands for. */
 @Composable
 fun AppSkeletonBox(shape: Shape, modifier: Modifier = Modifier) {
@@ -2168,7 +2560,7 @@ fun AppSkeletonBox(shape: Shape, modifier: Modifier = Modifier) {
         modifier = modifier
             .clip(shape)
             .background(AppTheme.colors.skeleton)
-            .shimmer(),
+            .shimmer()
     )
 }
 ```
@@ -2280,7 +2672,7 @@ Then in a screen, you pick the UI from the state:
 
 when (state) {
     is Loading -> LazyVerticalGrid(...) { items(6) { ProductCardSkeleton() } }
-    is Error   -> AppMessageBanner(... Retry ...)
+    is Error   -> LaunchedEffect(failure) { toastState.show(…Retry…) }
     is Success -> ProductGrid(state.products)
 }
 The whole flow
