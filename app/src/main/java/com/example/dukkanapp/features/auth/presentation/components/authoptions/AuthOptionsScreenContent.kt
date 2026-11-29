@@ -1,5 +1,6 @@
 package com.example.dukkanapp.features.auth.presentation.components.authoptions
 
+import androidx.annotation.DrawableRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -17,60 +18,52 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import com.example.dukkanapp.R
 import com.example.dukkanapp.core.common.components.buttons.AppButton
+import com.example.dukkanapp.core.common.components.buttons.AppPromptLink
 import com.example.dukkanapp.core.common.components.buttons.AppSocialButton
-import com.example.dukkanapp.core.common.components.footer.AppAuthFooterLink
+import com.example.dukkanapp.core.common.components.dividers.AppOrDivider
 import com.example.dukkanapp.core.common.components.scaffold.AppScaffold
 import com.example.dukkanapp.core.common.components.scaffold.AppScreenBackground
 import com.example.dukkanapp.core.theme.AppDimens
+import com.example.dukkanapp.core.theme.AppPreviews
 import com.example.dukkanapp.core.theme.AppTheme
 import com.example.dukkanapp.core.utils.constants.AppIcons
-import com.example.dukkanapp.features.auth.presentation.components.common.AppAuthHeader
 import com.example.dukkanapp.features.auth.presentation.components.common.AuthFormColumn
+import com.example.dukkanapp.features.auth.presentation.components.common.AuthHeader
 import com.example.dukkanapp.features.auth.presentation.components.common.AuthHeaderLogo
-import com.example.dukkanapp.features.auth.presentation.components.common.AuthOrDivider
 import com.example.dukkanapp.features.auth.presentation.components.common.legalText
 
+/** Figma 02.1 · Welcome. No ViewModel: every action is navigation or an external link. */
 @Composable
 fun AuthOptionsScreenContent(
     onGoogleClick: () -> Unit,
     onFacebookClick: () -> Unit,
     onEmailClick: () -> Unit,
-    onAlreadyHaveAccountClick: () -> Unit,
+    onLoginClick: () -> Unit,
     onTermsClick: () -> Unit,
     onPrivacyClick: () -> Unit,
 ) {
-    AppScaffold(
-        background = AppScreenBackground.AuroraTall
-    ) { padding ->
-        AuthFormColumn(
-            padding = padding,
-            horizontalAlignment = Alignment.CenterHorizontally
-        ) {
-            Spacer(
-                modifier = Modifier.height(
-                    AppDimens.space64
-                )
-            )
-            AppAuthHeader(
+    AppScaffold(background = AppScreenBackground.AuroraTall) { padding ->
+        AuthFormColumn(padding = padding, horizontalAlignment = Alignment.CenterHorizontally) {
+            Spacer(Modifier.height(AppDimens.space64))
+            AuthHeader(
                 title = stringResource(R.string.auth_welcome_title),
                 subtitle = stringResource(R.string.auth_welcome_subtitle),
-                logo = AuthHeaderLogo.Mark(size = AppDimens.logoMark)
+                logo = AuthHeaderLogo.Mark(size = AppDimens.logoMark),
             )
             Spacer(Modifier.height(AppDimens.space16))
             AuthPerksRow()
+
             Spacer(
                 Modifier
                     .weight(1f)
-                    .heightIn(
-                        min = AppDimens.space32
-                    )
+                    .heightIn(min = AppDimens.space32),
             )
 
             AppSocialButton(
                 text = stringResource(R.string.auth_welcome_google),
                 logo = painterResource(AppIcons.Google),
                 onClick = onGoogleClick,
-                modifier = Modifier.fillMaxWidth()
+                modifier = Modifier.fillMaxWidth(),
             )
             Spacer(Modifier.height(AppDimens.space12))
             AppSocialButton(
@@ -80,64 +73,60 @@ fun AuthOptionsScreenContent(
                 modifier = Modifier.fillMaxWidth(),
             )
             Spacer(Modifier.height(AppDimens.space20))
-            AuthOrDivider(
-                text = stringResource(R.string.auth_welcome_or)
-            )
+            AppOrDivider(text = stringResource(R.string.auth_welcome_or))
             Spacer(Modifier.height(AppDimens.space20))
             AppButton(
                 text = stringResource(R.string.auth_welcome_email),
-                leadingIcon = painterResource(AppIcons.Mail),
                 onClick = onEmailClick,
-                modifier = Modifier.fillMaxWidth()
+                leadingIcon = painterResource(AppIcons.Mail),
+                modifier = Modifier.fillMaxWidth(),
             )
             Spacer(Modifier.height(AppDimens.space16))
             Text(
-                text = legalText(
-                    templateRes = R.string.auth_legal_consent,
-                    onTermsClick = onTermsClick,
-                    onPrivacyClick = onPrivacyClick
-                ),
-                style = AppTheme.textStyles.caption,
+                text = legalText(R.string.auth_legal_consent, onTermsClick, onPrivacyClick),
+                style = AppTheme.textStyles.supporting,
                 color = AppTheme.colors.textSecondary,
-                textAlign = TextAlign.Center
+                textAlign = TextAlign.Center,
             )
+
             Spacer(
                 Modifier
                     .weight(1f)
-                    .heightIn(min = AppDimens.space24)
-            )
-            AppAuthFooterLink(
-                promptText = stringResource(R.string.auth_already_have_account),
-                actionText = stringResource(R.string.action_log_in),
-                onActionClick = onAlreadyHaveAccountClick,
+                    .heightIn(min = AppDimens.space24),
             )
 
-
+            AppPromptLink(
+                prompt = stringResource(R.string.auth_already_have_account),
+                action = stringResource(R.string.action_log_in),
+                onClick = onLoginClick,
+            )
         }
     }
 }
 
+/** Figma "Perks": 30 min · Cash on delivery · Easy returns (14 dp `brand` icon + `helper` text). */
 @Composable
 private fun AuthPerksRow() {
     Row(horizontalArrangement = Arrangement.spacedBy(AppDimens.space16)) {
-        AuthPerk(icon = AppIcons.Clock, text = stringResource(R.string.auth_perk_fast))
+        AuthPerk(icon = AppIcons.Zap, text = stringResource(R.string.auth_perk_fast))
         AuthPerk(icon = AppIcons.Banknote, text = stringResource(R.string.auth_perk_cash))
         AuthPerk(icon = AppIcons.RefreshCw, text = stringResource(R.string.auth_perk_returns))
     }
 }
 
 @Composable
-private fun AuthPerk(icon: Int, text: String) {
+private fun AuthPerk(@DrawableRes icon: Int, text: String) {
     Row(
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(AppDimens.space4)
+        horizontalArrangement = Arrangement.spacedBy(AppDimens.space4),
     ) {
-        Icon(
-            painterResource(icon),
-            null,
-            tint = AppTheme.colors.brand,
-            modifier = Modifier.size(AppDimens.iconXs)
-        )
+        Icon(painterResource(icon), contentDescription = null, tint = AppTheme.colors.brand, modifier = Modifier.size(AppDimens.iconXs))
         Text(text, style = AppTheme.textStyles.helper, color = AppTheme.colors.textLabel)
     }
+}
+
+@AppPreviews
+@Composable
+private fun AuthOptionsPreview() {
+    AppTheme { AuthOptionsScreenContent({}, {}, {}, {}, {}, {}) }
 }

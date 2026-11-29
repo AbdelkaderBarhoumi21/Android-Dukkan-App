@@ -8,15 +8,14 @@ import com.example.dukkanapp.features.auth.presentation.components.authoptions.A
 @Composable
 fun AuthOptionsScreen(
     onNavigateToLogin: () -> Unit,
-    onNavigateToSignUp: () -> Unit
-
+    onNavigateToSignUp: () -> Unit,
 ) {
     val uriHandler = LocalUriHandler.current
     AuthOptionsScreenContent(
-        onGoogleClick = { /* TODO: Google sign-in (auth guide §15) */ },
-        onFacebookClick = { /* TODO: Facebook sign-in */ },
+        onGoogleClick = { /* TODO(social-login): Google sign-in (auth guide §15) */ },
+        onFacebookClick = { /* TODO(social-login): Facebook sign-in */ },
         onEmailClick = onNavigateToSignUp,
-        onAlreadyHaveAccountClick = onNavigateToLogin,
+        onLoginClick = onNavigateToLogin,
         onTermsClick = { uriHandler.openUri(AppLinks.TERMS) },
         onPrivacyClick = { uriHandler.openUri(AppLinks.PRIVACY) },
     )
