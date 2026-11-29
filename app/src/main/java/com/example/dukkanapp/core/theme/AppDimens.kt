@@ -204,10 +204,30 @@ object AppDimens {
     val auroraSunYTall = 380.dp
     val cardHighlightRadius = 90.dp
 
-    // Feature sizes: used by one feature only; move them into the feature when you touch it
-    val onboardingIllustrationHeight = 280.dp
-    val flagSize = 37.dp
-    val productImageHeight = 180.dp
-    val logoMark = 48.dp
-    val logoMarkLg = 56.dp         // welcome screen mark
+    // Hero rings: splash 01.1, onboarding 01.3–01.5, all set 02.5 (doc 17)
+    val heroRingOuter = 264.dp     // white at 28 %
+    val heroRingMiddle = 200.dp    // white at 45 %
+    val heroRingInner = 140.dp     // white + float shadow (onboarding) / 65 % (all set)
+    val heroRingCompact = 192.dp   // all set outer ring, white at 40 %
+    val heroCore = 100.dp          // brand gradient circle in onboarding
+    val heroCoreCompact = 96.dp    // brand gradient circle in all set
+    val heroIcon = 32.dp
+    val heroIconLg = 40.dp         // all set check
+    val confettiDot = 10.dp
+    val confettiBarWidth = 8.dp
+    val confettiBarHeight = 14.dp
+    val confettiBarRadius = 3.dp
+
+    // Launch screens (doc 17)
+    val bottomSheetCardRadius = 32.dp // onboarding bottom card top corners
+    val languageHero = 156.dp      // "Marhba · Bienvenue" brand card
+    val languageChip = 32.dp       // language chips inside that card
+    val languageWatermark = 70.dp  // mark outline in the card corner
+    val splashLoaderWidth = 40.dp
+    val splashLoaderFill = 20.dp
+
+    // Logo
+    val logoMarkSm = 32.dp         // log in header
+    val logoMark = 48.dp           // welcome header, splash
+    val logoLockupMark = 26.dp     // language screen top-start lockup
 }
