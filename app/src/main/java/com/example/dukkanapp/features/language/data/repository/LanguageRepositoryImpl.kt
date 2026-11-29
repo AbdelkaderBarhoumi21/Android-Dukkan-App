@@ -11,18 +11,20 @@ import javax.inject.Inject
 
 class LanguageRepositoryImpl @Inject constructor(
     private val localDataStore: LanguagePreferenceLocalDataSource,
-    private val platformLocaleDataSource: PlatformLocaleDataSource
-
+    private val platformLocaleDataSource: PlatformLocaleDataSource,
 ) : LanguageRepository {
-    override fun getSupportedLanguages(): List<LanguageModel> = listOf(
-        LanguageModel("ar", "العربية"),
-        LanguageModel("en", "English"),
-        LanguageModel("fr", "Français"),
-    )
+
+    /** Figma 01.2 order: العربية, Français, English. */
+    override fun getSupportedLanguages(): List<LanguageModel> {
+        val deviceCode = platformLocaleDataSource.deviceLanguageCode()
+        return SUPPORTED.map { (code, name) ->
+            LanguageModel(code = code, displayName = name, isDeviceLanguage = code == deviceCode)
+        }
+    }
 
     override val selectedLanguageCode: Flow<String> =
         localDataStore.savedLanguageCode.map { saved ->
-            saved ?: platformLocaleDataSource.currentLocaleTag() ?: "en"
+            saved ?: platformLocaleDataSource.currentLocaleTag() ?: defaultCode()
         }
 
     override suspend fun selectLanguage(code: String) {
@@ -30,9 +32,20 @@ class LanguageRepositoryImpl @Inject constructor(
         platformLocaleDataSource.setAppLocal(code)
     }
 
-    override suspend fun hasSelectedLanguage(): Boolean {
-        return localDataStore.savedLanguageCode.first() != null
+    override suspend fun hasSelectedLanguage(): Boolean =
+        localDataStore.savedLanguageCode.first() != null
+
+    /** The phone's language when we support it, English otherwise. */
+    private fun defaultCode(): String =
+        platformLocaleDataSource.deviceLanguageCode().takeIf { code -> SUPPORTED.any { it.first == code } }
+            ?: FALLBACK_CODE
+
+    private companion object {
+        const val FALLBACK_CODE = "en"
+        val SUPPORTED = listOf(
+            "ar" to "العربية",
+            "fr" to "Français",
+            "en" to "English",
+        )
     }
-
-
 }
