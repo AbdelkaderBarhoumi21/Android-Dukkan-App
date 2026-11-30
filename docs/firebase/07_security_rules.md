@@ -39,8 +39,9 @@ service cloud.firestore {
     // A customer is a signed-in user with no staff role.
     function isCustomer() { return signedIn() && role() == ''; }
 
+    // Both absent (Facebook account without email) also matches: null == null.
     function emailMatchesToken() {
-      return request.resource.data.email == request.auth.token.email;
+      return request.resource.data.get('email', null) == request.auth.token.get('email', null);
     }
 
     // Field changes on update.

@@ -1,0 +1,361 @@
+# 01: Firebase Fundamentals on Android
+
+**You write no code in this doc.** You learn what happens between "I added a Gradle line" and "`Firebase.auth.currentUser` returns a user". Every later doc assumes you know this.
+
+---
+
+## 1. What Firebase is (from the phone's point of view)
+
+Firebase is a set of **Google-hosted backends** plus a **client SDK** for each one. The SDK is a library inside your APK. It talks over HTTPS/gRPC to Google's servers for *your* project (`dukkan-app-cc6ef`).
+
+```
+┌──────────────── your APK ────────────────┐            ┌──── Google (project dukkan-app-cc6ef) ────┐
+│  LoginViewModel → … → AuthRemoteDataSource│            │                                            │
+│                         │                 │   HTTPS    │  Identity Toolkit (Firebase Auth)          │
+│                 FirebaseAuth (SDK) ───────┼───────────►│   users, passwords (hashed), providers     │
+│                 FirebaseFirestore (SDK) ──┼───────────►│  Cloud Firestore (europe-west1)            │
+│                 local disk cache          │   gRPC     │   documents + security rules               │
+└───────────────────────────────────────────┘            └────────────────────────────────────────────┘
+```
+
+| Thing | Where it lives | Who decides |
+|---|---|---|
+| Accounts, password hashes, sessions (tokens) | Firebase Auth servers | Firebase |
+| The signed-in session on the phone | Firebase's own private files on the device | Firebase (survives app restarts) |
+| Documents (`users/{uid}`) | Firestore servers + a local cache on the phone | Your **security rules** decide who may read/write |
+
+### The API key is not a secret
+
+`google-services.json` contains an `api_key`. It ships inside every APK, so anyone can extract it. That is fine and expected. The key only **identifies** your project; it grants nothing.
+
+Security comes from:
+
+1. **Security rules** (Firestore, Storage): run on Google's servers for every request. A hacked APK can send any request; the rules decide. See doc 16.
+2. **Firebase Auth** itself: you can't get a valid ID token without a real password / Google / Facebook sign-in.
+3. **App Check** (later): proves the request comes from your signed APK.
+
+> Never put a real *secret* in the app: the Facebook **App Secret**, a service-account JSON, an Admin SDK key. Those belong in the console or in Cloud Functions only.
+
+---
+
+## 2. `google-services.json`, line by line
+
+The file sits at `app/google-services.json`. You download it from Project settings → Your apps. A trimmed example (values fake):
+
+```json
+{
+  "project_info": {
+    "project_number": "972927315033",
+    "project_id": "dukkan-app-cc6ef",
+    "storage_bucket": "dukkan-app-cc6ef.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:972927315033:android:a6df…",
+        "android_client_info": { "package_name": "com.example.dukkanapp" }
+      },
+      "oauth_client": [
+        { "client_id": "9729…-abc.apps.googleusercontent.com", "client_type": 1,
+          "android_info": { "package_name": "com.example.dukkanapp", "certificate_hash": "a1b2…" } },
+        { "client_id": "9729…-xyz.apps.googleusercontent.com", "client_type": 3 }
+      ],
+      "api_key": [ { "current_key": "AIza…" } ],
+      "services": { "appinvite_service": { "other_platform_oauth_client": [ … ] } }
+    }
+  ],
+  "configuration_version": "1"
+}
+```
+
+| Field | Meaning | Used by |
+|---|---|---|
+| `project_info.project_number` | Numeric project id. Also the FCM sender id | Messaging |
+| `project_info.project_id` | `dukkan-app-cc6ef`. Names the Firestore database host and `…firebaseapp.com` | Firestore, Auth |
+| `project_info.storage_bucket` | Default Storage bucket | Storage (later) |
+| `client[]` | One entry per **Android app** registered in this project. The plugin picks the entry whose `package_name` equals your `applicationId` | — |
+| `client_info.mobilesdk_app_id` | The **Firebase App ID** (`1:…:android:…`) | Every SDK |
+| `oauth_client` `client_type: 1` | **Android** OAuth client. Created by Google for each SHA-1 you add. Proves "this signed APK is allowed to ask Google for tokens" | Google sign-in (checked by Google Play services) |
+| `oauth_client` `client_type: 3` | **Web** OAuth client. Google sign-in on Android must ask for an ID token **for this client**, because Firebase's server verifies the token against it | Google sign-in (doc 14) |
+| `api_key.current_key` | Identifies the project for API calls | Every SDK |
+
+**Today** your file has **no `oauth_client` entries**, because Google sign-in is off and no SHA is registered. After doc 02 (SHA + Google enabled) you download the file again and these entries appear.
+
+### What the `google-services` Gradle plugin does with it
+
+You applied `alias(libs.plugins.google.services)` (version 4.4.4) in `app/build.gradle.kts`. At build time it:
+
+1. Reads `google-services.json`.
+2. Picks the `client` matching `applicationId` (fails the build with *"No matching client found for package name"* if none).
+3. Generates `app/build/generated/res/processDebugGoogleServices/values/values.xml` with string resources:
+
+| Generated resource | From |
+|---|---|
+| `google_app_id` | `mobilesdk_app_id` |
+| `gcm_defaultSenderId` | `project_number` |
+| `google_api_key`, `google_crash_reporting_api_key` | `api_key.current_key` |
+| `project_id` | `project_id` |
+| `google_storage_bucket` | `storage_bucket` |
+| `default_web_client_id` | the `oauth_client` with **`client_type: 3`** (only exists once Google is enabled) |
+
+That is why, in doc 14, we read the web client id as `context.getString(R.string.default_web_client_id)`. If it says *"Unresolved reference: default_web_client_id"*, your JSON is the old one.
+
+---
+
+## 3. The BoM: why our Firebase lines have no version
+
+```toml
+# gradle/libs.versions.toml
+firebaseBoom = "34.19.0"
+firebase-boom = { group = "com.google.firebase", name = "firebase-bom", version.ref = "firebaseBoom" }
+firebase-auth = { group = "com.google.firebase", name = "firebase-auth" }        # no version
+firebase-firestore = { group = "com.google.firebase", name = "firebase-firestore" }
+```
+
+```kotlin
+implementation(platform(libs.firebase.boom))   // 1
+implementation(libs.firebase.auth)             // 2
+implementation(libs.firebase.firestore)
+```
+
+1. `platform(...)` imports a **Bill of Materials**: a list of "auth = x.y.z, firestore = a.b.c…" that Google tested together. It adds no code itself.
+2. Each Firebase library then takes its version from the BoM.
+
+**Why:** Firebase libraries share internal modules (`firebase-common`, `firebase-components`). Mixing an Auth from one release with a Firestore from another can crash at runtime with `NoSuchMethodError`. One BoM version = one consistent set. To upgrade, change only `firebaseBoom`.
+
+### BoM 34 removed the `-ktx` artifacts
+
+Older tutorials use `firebase-auth-ktx` and `import com.google.firebase.auth.ktx.auth`. Since BoM 34 those modules are gone. The Kotlin extensions now live in the main artifacts:
+
+| Old (≤ BoM 33) | Now (BoM 34, what we use) |
+|---|---|
+| `com.google.firebase:firebase-auth-ktx` | `com.google.firebase:firebase-auth` |
+| `import com.google.firebase.ktx.Firebase` | `import com.google.firebase.Firebase` |
+| `import com.google.firebase.auth.ktx.auth` | `import com.google.firebase.auth.auth` |
+| `import com.google.firebase.firestore.ktx.firestore` | `import com.google.firebase.firestore.firestore` |
+
+If you paste old code and see "Unresolved reference: ktx", fix the imports as above.
+
+---
+
+## 4. How Firebase starts: `FirebaseApp`
+
+`FirebaseApp` is the **configuration object**: app id, api key, project id. Every SDK instance hangs off one `FirebaseApp`.
+
+### It starts before your code runs
+
+You never call `FirebaseApp.initializeApp(...)`. The `firebase-common` library merges a `ContentProvider` called **`FirebaseInitProvider`** into your manifest. Android creates content providers **before** `Application.onCreate()`. Its `onCreate()` reads the generated resources (`google_app_id`, `google_api_key`, …) and creates the **default app**, named `"[DEFAULT]"`.
+
+```
+Process starts
+  │
+  ├─ 1. Android creates ContentProviders
+  │      └─ FirebaseInitProvider.onCreate()  → FirebaseApp "[DEFAULT]" created from values.xml
+  │
+  ├─ 2. DukkanApplication.onCreate()  (@HiltAndroidApp → Hilt builds the SingletonComponent)
+  │      nothing Firebase-related created yet: Hilt providers are lazy
+  │
+  ├─ 3. MainActivity.onCreate() → AppStartViewModel injected
+  │      └─ needs ResolveStartDestinationUseCase → AuthRepository → AuthRemoteDataSource → FirebaseAuth
+  │           └─ FirebaseModule.provideFirebaseAuth() runs NOW (first request)
+  │                └─ Firebase.auth  → FirebaseAuth for "[DEFAULT]" created, reads the saved session from disk
+  │
+  └─ 4. Every later injection of FirebaseAuth gets the same object (@Singleton)
+```
+
+| Question | Answer |
+|---|---|
+| When do I need `Firebase.initialize(context)`? | Only if auto-init is disabled (you removed the provider) or you create a second, named `FirebaseApp`. Not our case |
+| What if `google-services.json` is missing? | The build fails (plugin). If you skip the plugin, you get `IllegalStateException: Default FirebaseApp is not initialized in this process` at the first `getInstance()` |
+| Can I have two projects in one app? | Yes, with named apps (`FirebaseApp.initializeApp(ctx, options, "other")`). We don't |
+
+---
+
+## 5. What an "instance" is
+
+An **instance** is the object you call methods on: `FirebaseAuth`, `FirebaseFirestore`, `FirebaseInstallations`. Each one is created **once per `FirebaseApp`** and cached inside it. So it behaves like a process-wide singleton.
+
+### 5.1 `FirebaseAuth`
+
+```kotlin
+val a = FirebaseAuth.getInstance()   // Java style
+val b = Firebase.auth                 // Kotlin extension, same thing
+check(a === b)                        // true: same object
+```
+
+- One per `FirebaseApp` → one in our app.
+- **Thread-safe.** You can call it from any thread.
+- Holds the current session in memory **and on disk** (encrypted shared prefs owned by Firebase). That is why `currentUser` is non-null right after a restart, without any network call.
+- Creating it is cheap, but it reads the disk once on first creation.
+
+### 5.2 `FirebaseFirestore`
+
+```kotlin
+val db = Firebase.firestore            // the "(default)" database of the default app
+```
+
+- One per **`FirebaseApp` + database id**. We only use `(default)`.
+- Has **settings** (cache size, persistence). They can be changed only **before the first use**. Calling `firestoreSettings = …` after the first `collection()/document()` call throws `IllegalStateException: FirebaseFirestore has already been started and its settings can no longer be changed`.
+- `useEmulator(host, port)` has the same rule: call it before anything else, or you get `IllegalStateException` ("Cannot call useEmulator() after instance has already been initialized").
+- Offline cache is **on by default** on Android. Doc 04 explains what that means for writes.
+
+### 5.3 `FirebaseInstallations`
+
+```kotlin
+val installations = Firebase.installations
+val id: String = installations.id.await()   // e.g. "fA3dQ…"
+```
+
+- Gives a stable id **per app install**. We use it as the document id of `users/{uid}/devices/{installationId}` (doc 09).
+- Changes when the user reinstalls or clears app data. Not copied by Android backup to a new phone.
+
+### 5.4 Why inject them with Hilt instead of calling `Firebase.auth` everywhere
+
+Your current `core/di/FirebaseModule.kt`:
+
+```kotlin
+@Module                                          // 1
+@InstallIn(SingletonComponent::class)            // 2
+object FirebaseModule {                          // 3
+    @Provides                                    // 4
+    @Singleton                                   // 5
+    fun providesFirebaseAuth(): FirebaseAuth =   // 6
+        FirebaseAuth.getInstance()               // 7
+}
+```
+
+| Line | Meaning |
+|---|---|
+| 1 `@Module` | "This class tells Hilt how to build things it can't build alone." `FirebaseAuth` has no `@Inject` constructor, so Hilt needs this recipe |
+| 2 `@InstallIn(SingletonComponent::class)` | The recipe lives in the app-wide container, which lives as long as the process |
+| 3 `object` | No state, so a Kotlin `object` (Hilt calls the functions statically) |
+| 4 `@Provides` | "When someone asks for the return type, call this function" |
+| 5 `@Singleton` | Call it **once** and reuse the result. Firebase already returns the same object, but this also guarantees that the setup code inside (emulator, settings) runs exactly once |
+| 6 return type `FirebaseAuth` | The *type* Hilt will match on constructor parameters |
+| 7 body | How to get it. In doc 06 we switch to `Firebase.auth.apply { … useEmulator … }` |
+
+**Why bother:**
+
+- **Dependency Inversion / testability:** `AuthRemoteDataSource(private val auth: FirebaseAuth)` receives its dependency. A test can pass a fake or an emulator-connected instance.
+- **One place** decides emulator vs production, region, Firestore settings. Nobody else calls `getInstance()`.
+- **No hidden globals** in business code: reading a constructor tells you exactly what a class talks to.
+
+> Rule for the whole project: `Firebase.auth` / `Firebase.firestore` / `FirebaseAuth.getInstance()` appear **only** in `FirebaseModule`.
+
+---
+
+## 6. `Task<T>` and `await()`
+
+Most Firebase methods don't return the result. They return a **`Task<T>`**: a promise that finishes later.
+
+```kotlin
+val task: Task<AuthResult> = auth.signInWithEmailAndPassword(email, password)
+```
+
+### 6.1 The callback way (don't use in our code)
+
+```kotlin
+task
+    .addOnSuccessListener { result -> /* result: AuthResult */ }
+    .addOnFailureListener { e -> /* e: Exception, e.g. FirebaseAuthInvalidCredentialsException */ }
+    .addOnCompleteListener { t -> /* t.isSuccessful, t.result, t.exception */ }
+```
+
+- Listeners run on the **main thread** by default.
+- Listeners registered this way are never removed. If the screen is gone, the callback still runs. That is one reason we use coroutines.
+
+### 6.2 The coroutine way: `await()`
+
+Dependency `kotlinx-coroutines-play-services` (already in the project) adds:
+
+```kotlin
+import kotlinx.coroutines.tasks.await
+
+suspend fun signIn(email: String, password: String): AuthResult =
+    auth.signInWithEmailAndPassword(email, password).await()
+```
+
+| Situation | What `await()` does |
+|---|---|
+| Task succeeds | Resumes the coroutine and **returns** `T` |
+| Task fails | **Throws** the task's exception (`FirebaseAuthException`, `FirebaseFirestoreException`, `FirebaseNetworkException`…) |
+| Task cancelled | Throws `CancellationException` |
+| The **coroutine** is cancelled (ViewModel cleared) | The coroutine stops waiting. **The Firebase task is NOT cancelled**: the sign-in or write still finishes in the background |
+
+That last row matters: if the user leaves the sign-up screen mid-request, the account may still be created. Our design accepts this. On next launch `currentUser` is set, and the start logic sends them to the right screen (doc 12).
+
+### 6.3 Threads: no `Dispatchers.IO` needed
+
+Firebase does network and disk work on **its own background threads**. `await()` **suspends**; it never blocks the main thread. So calling Firebase from `viewModelScope` (Main) is safe. Wrapping it in `withContext(Dispatchers.IO)` only adds a thread switch.
+
+The few non-suspending calls we use (`auth.currentUser`, `user.email`) read memory and are instant.
+
+### 6.4 `CancellationException` must escape
+
+Coroutines use `CancellationException` to stop. If you catch it and turn it into an error, a cancelled screen would show "Something went wrong", and structured concurrency breaks. Our `guardException` already does it right:
+
+```kotlin
+inline fun <T> guardException(block: () -> T): T = try {
+    block()
+} catch (e: CancellationException) {
+    throw e                                        // always let it through
+} catch (e: Exception) {
+    throw AppFirebaseExceptionMapper.map(e)        // Firebase exception → AppException
+}
+```
+
+So every Firebase call in a data source looks like:
+
+```kotlin
+suspend fun signIn(email: String, password: String): FirebaseUser = guardException {
+    auth.signInWithEmailAndPassword(email, password).await().user
+        ?: throw AppException.Auth.NoCurrentUser()
+}
+```
+
+---
+
+## 7. Spark vs Blaze
+
+Your project is on **Spark** (free, no card).
+
+| Feature | Spark | Blaze (pay as you go) |
+|---|---|---|
+| Auth: email, Google, Facebook | ✓ | ✓ |
+| Firestore | ✓ with a free daily quota | ✓ same free quota, then billed |
+| Cloud Functions (e.g. `onUserCreated`) | ✗ | ✓ |
+| Cloud Storage (new buckets) | ✗ | ✓ |
+
+Everything in this folder works on Spark. Switch to Blaze when you build the Cloud Functions in [../firebase/09_cloud_functions.md](../firebase/09_cloud_functions.md), and set a budget alert the same day (doc 02 § 9).
+
+---
+
+## 8. Debug vs release keys (SHA fingerprints)
+
+Every APK is **signed** with a certificate. Its fingerprint (SHA-1 / SHA-256) identifies "who built it".
+
+| Key | Where it is | Signs |
+|---|---|---|
+| **Debug** | `~/.android/debug.keystore`, created by Android Studio, password `android` | Every `Run` from Android Studio. **Different on each computer** |
+| **Upload / release** | Your own keystore (`.jks`) | The bundle you upload to Play |
+| **Play App Signing** | Kept by Google | The APK users actually install from Play |
+
+Google sign-in (and Facebook, by key hash) checks that the calling APK's fingerprint is registered. So you register:
+
+- the debug SHA of **every machine** you build on,
+- later the upload key SHA **and** the Play App Signing SHA (Play Console → Test and release → App integrity).
+
+If the installed APK's SHA is missing, Google sign-in fails with a developer error (Credential Manager returns `GetCredentialException`, often with "[28444] Developer console is not set up correctly"). Doc 14 lists it.
+
+---
+
+## Check
+
+- [ ] I can explain why the API key in `google-services.json` is not a secret.
+- [ ] I know which `oauth_client` type becomes `R.string.default_web_client_id`, and why my current JSON doesn't have it yet.
+- [ ] I know why our Firebase dependencies have no version, and that `-ktx` imports are gone in BoM 34.
+- [ ] I can draw the start-up order: `FirebaseInitProvider` → `Application` → first injection creates `FirebaseAuth`.
+- [ ] I know `Firebase.auth === FirebaseAuth.getInstance()` and that settings / `useEmulator` must run before first use.
+- [ ] I know `await()` throws the Firebase exception, and that cancelling my coroutine does not cancel the Firebase task.
+- [ ] I know why `CancellationException` is rethrown in `guardException`.
+- [ ] I know which SHA fingerprints I must register and why.
