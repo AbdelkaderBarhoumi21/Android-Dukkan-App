@@ -359,3 +359,173 @@ If the installed APK's SHA is missing, Google sign-in fails with a developer err
 - [ ] I know `await()` throws the Firebase exception, and that cancelling my coroutine does not cancel the Firebase task.
 - [ ] I know why `CancellationException` is rethrown in `guardException`.
 - [ ] I know which SHA fingerprints I must register and why.
+
+
+The whole flow in one picture
+
+BUILD TIME (on your Mac)
+ 1. google-services.json ──► Gradle plugin ──► Android string resources
+
+APP START (on the phone)
+ 2. Process starts
+ 3. FirebaseInitProvider ──► creates FirebaseApp "[DEFAULT]"
+ 4. Application.onCreate (Hilt is ready)
+
+FIRST USE
+ 5. Someone needs FirebaseAuth ──► Hilt calls FirebaseModule ──► Firebase.auth
+
+LOGIN
+ 6. Tap "Log in" ──► ViewModel ──► UseCase ──► Repository ──► DataSource
+ 7. FirebaseAuth ──► Google server ──► tokens come back
+ 8. Result goes back up ──► Home screen
+Step by step
+1. Build: the JSON becomes resources
+What happens: the google-services Gradle plugin reads app/google-services.json and generates strings such as google_app_id, google_api_key and project_id.
+Why: Android code reads resources easily. Your app never opens the JSON file while running. If you replace the file, you must rebuild.
+2. The process starts
+What happens: the user taps the icon and Android creates your app's process.
+Why it matters: nothing from Firebase exists yet.
+3. Firebase initializes itself
+What happens: the Firebase library adds a FirebaseInitProvider to your manifest. Android runs it automatically, before Application.onCreate. It reads the strings from step 1 and creates one FirebaseApp.
+Why: FirebaseApp answers "which Firebase project am I talking to?". This is why you never write an init call.
+No network call happens here. It only loads configuration.
+4. DukkanApplication.onCreate
+What happens: your app and Hilt are ready.
+Why: Hilt now knows how to build things, but it hasn't built FirebaseAuth yet.
+5. First use: the FirebaseAuth instance is created
+What happens: a class asks for FirebaseAuth in its constructor. Hilt calls your provider in FirebaseModule:
+
+@Provides @Singleton
+fun provideFirebaseAuth(): FirebaseAuth = Firebase.auth
+Firebase.auth takes the FirebaseApp from step 3 and returns its Auth client. The client also loads any saved user from the phone's storage.
+Why @Singleton: one client for the whole app, so every screen sees the same signed-in user.
+Why Hilt and not getInstance() everywhere: one place to configure it, and tests can replace it.
+6. Login: from the screen down to Firebase
+Layer	What it does	Why it exists
+LoginScreenContent	Sends LoginClicked	The UI only draws and reports taps
+LoginViewModel	Validates the fields, shows the spinner	Screen logic and state
+SignInWithEmailUseCase	Signs in, saves Remember Me, syncs the profile	The business steps of "log in"
+AuthRepositoryImpl	Returns Success or Failure	The rest of the app never sees exceptions
+AuthRemoteDataSource	Calls Firebase	The only place that knows Firebase Auth
+The actual Firebase call is one line:
+
+
+auth.signInWithEmailAndPassword(email, password).await()
+It returns a Task (a result that arrives later). await() pauses the coroutine without freezing the screen.
+
+7. What happens on the server
+What happens: the SDK sends the email and password over HTTPS, with your API key to identify the project. Google checks the password.
+If it's correct, two tokens come back:
+ID token: proves who you are. It lasts about 1 hour, and Firestore rules read it as request.auth.
+Refresh token: gets a new ID token automatically.
+The SDK saves the session on the phone, so auth.currentUser is no longer null.
+Why tokens: your app doesn't need to keep or resend the password.
+8. The result comes back
+Success: FirebaseUser is mapped to your AuthUser. The use case syncs users/{uid} in Firestore, and the ViewModel navigates to Home (or to Verify email if needed).
+Failure: the exception is converted and shown as a toast:
+
+FirebaseAuthException → AppException → AppFailure → "Incorrect email or password"
+Next time the app opens
+Steps 2–5 repeat, then auth.currentUser is read from the phone, with no network and no password. That's why the user stays logged in.
+
+Where your code is today
+Steps 1–4 already work in your project. Steps 6–8 don't yet: AuthRepositoryImpl.kt is still a placeholder and the login ViewModel has a TODO. You'll write them with docs 06 to 12. For more detail on steps 1–5, see 01_firebase_fundamentals.md.
+
+irebaseInitProvider to your manifest.  explain for me this point simpe
+The idea in one sentence
+FirebaseInitProvider is a small class inside the Firebase library that starts Firebase for you, so you don't write any init code.
+
+3 things to understand
+1. Your manifest is built from several manifests
+
+Each library has its own AndroidManifest.xml. At build time, Gradle merges them all into the one that goes into your APK.
+
+
+your AndroidManifest.xml
+ + Firebase library's AndroidManifest.xml
+ = the final manifest in the APK
+That's why you don't see it in your own file. The Firebase library declares roughly this:
+
+
+<provider
+    android:name="com.google.firebase.provider.FirebaseInitProvider"
+    android:authorities="com.example.dukkanapp.firebaseinitprovider"
+    android:exported="false" />
+2. It's a ContentProvider
+
+A ContentProvider is normally used to share data between apps. Firebase doesn't use it for data. It uses one Android rule: providers are created automatically when your app starts, before Application.onCreate().
+
+
+App process starts
+   ↓
+FirebaseInitProvider.onCreate()   ← Android calls it, not you
+   ↓
+DukkanApplication.onCreate()
+   ↓
+MainActivity.onCreate()
+3. What it does inside
+
+Basically one line:
+
+
+FirebaseApp.initializeApp(context)
+It reads the strings generated from google-services.json (project id, app id, API key) and creates the FirebaseApp. There's no internet call.
+
+Why Firebase does this
+You can't forget to initialize it.
+Firebase is ready before any of your code runs, so Firebase.auth works anywhere.
+See it yourself
+In Android Studio, open app/src/main/AndroidManifest.xml and click the Merged Manifest tab at the bottom. Search for FirebaseInitProvider.
+
+Real-life picture
+It's like a shop's electricity switching on automatically when the door opens. You walk in (Application.onCreate) and the lights (FirebaseApp) are already on.
+
+explain for me simple the role of AndroidManifest
+The idea in one sentence
+AndroidManifest.xml is your app's ID card: it tells Android what your app contains and what it needs, before running any of your code.
+
+Why Android needs it
+Android can't read your Kotlin files to guess what your app does. It reads the manifest to know:
+
+which class to start
+which screen opens when the user taps the icon
+which permissions the app wants
+If something isn't declared there, Android acts as if it doesn't exist.
+
+Your manifest, explained
+
+<application
+    android:name=".DukkanApplication"      <!-- the first of your classes to start -->
+    android:icon="@mipmap/ic_launcher"     <!-- icon on the phone -->
+    android:label="@string/app_name"       <!-- app name -->
+    android:supportsRtl="true"             <!-- Arabic, right to left -->
+    android:theme="@style/Theme.DukkanApp">
+
+    <activity
+        android:name=".MainActivity"       <!-- your screen host -->
+        android:exported="true">           <!-- the system (launcher) may open it -->
+
+        <intent-filter>
+            <action android:name="android.intent.action.MAIN" />
+            <category android:name="android.intent.category.LAUNCHER" />
+        </intent-filter>
+    </activity>
+</application>
+The intent-filter means: "show this app in the launcher, and open MainActivity when it's tapped."
+
+The 4 kinds of components you declare
+Component	What it is	Example
+activity	A screen	MainActivity
+service	Work with no screen	Receiving push notifications
+receiver	Reacts to system events	"The phone finished restarting"
+provider	Shares data, and starts early	FirebaseInitProvider
+It also declares permissions
+
+<uses-permission android:name="android.permission.INTERNET" />
+You didn't write this one, but Firebase needs internet. Its library manifest declares it, and the merge adds it to yours.
+
+What you'll add later
+Facebook login (doc 15): your Facebook app ID and an activity that receives the user coming back from the browser.
+Push notifications: a service and the notification permission.
+Real-life picture
+It's like the directory board at a building entrance: it lists which offices exist, where the main entrance is, and what access is needed. Android reads the board before going inside.
