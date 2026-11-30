@@ -349,21 +349,10 @@ If the installed APK's SHA is missing, Google sign-in fails with a developer err
 
 ---
 
-## Check
+## 9. The whole flow in one picture
 
-- [ ] I can explain why the API key in `google-services.json` is not a secret.
-- [ ] I know which `oauth_client` type becomes `R.string.default_web_client_id`, and why my current JSON doesn't have it yet.
-- [ ] I know why our Firebase dependencies have no version, and that `-ktx` imports are gone in BoM 34.
-- [ ] I can draw the start-up order: `FirebaseInitProvider` → `Application` → first injection creates `FirebaseAuth`.
-- [ ] I know `Firebase.auth === FirebaseAuth.getInstance()` and that settings / `useEmulator` must run before first use.
-- [ ] I know `await()` throws the Firebase exception, and that cancelling my coroutine does not cancel the Firebase task.
-- [ ] I know why `CancellationException` is rethrown in `guardException`.
-- [ ] I know which SHA fingerprints I must register and why.
-
-
-The whole flow in one picture
-
-BUILD TIME (on your Mac)
+```
+BUILD TIME (on your computer)
  1. google-services.json ──► Gradle plugin ──► Android string resources
 
 APP START (on the phone)
@@ -378,84 +367,130 @@ LOGIN
  6. Tap "Log in" ──► ViewModel ──► UseCase ──► Repository ──► DataSource
  7. FirebaseAuth ──► Google server ──► tokens come back
  8. Result goes back up ──► Home screen
-Step by step
-1. Build: the JSON becomes resources
-What happens: the google-services Gradle plugin reads app/google-services.json and generates strings such as google_app_id, google_api_key and project_id.
-Why: Android code reads resources easily. Your app never opens the JSON file while running. If you replace the file, you must rebuild.
-2. The process starts
-What happens: the user taps the icon and Android creates your app's process.
-Why it matters: nothing from Firebase exists yet.
-3. Firebase initializes itself
-What happens: the Firebase library adds a FirebaseInitProvider to your manifest. Android runs it automatically, before Application.onCreate. It reads the strings from step 1 and creates one FirebaseApp.
-Why: FirebaseApp answers "which Firebase project am I talking to?". This is why you never write an init call.
-No network call happens here. It only loads configuration.
-4. DukkanApplication.onCreate
-What happens: your app and Hilt are ready.
-Why: Hilt now knows how to build things, but it hasn't built FirebaseAuth yet.
-5. First use: the FirebaseAuth instance is created
-What happens: a class asks for FirebaseAuth in its constructor. Hilt calls your provider in FirebaseModule:
+```
 
+### Step by step
+
+#### 1. Build: the JSON becomes resources
+
+**What happens:** the `google-services` Gradle plugin reads `app/google-services.json` and generates strings such as `google_app_id`, `google_api_key` and `project_id`.
+
+**Why:** Android code reads resources easily. Your app never opens the JSON file while running. If you replace the file, you must rebuild.
+
+#### 2. The process starts
+
+**What happens:** the user taps the icon and Android creates your app's process.
+
+**Why it matters:** nothing from Firebase exists yet.
+
+#### 3. Firebase initializes itself
+
+**What happens:** the Firebase library adds a `FirebaseInitProvider` to your manifest. Android runs it automatically, **before** `Application.onCreate`. It reads the strings from step 1 and creates one `FirebaseApp`.
+
+**Why:** `FirebaseApp` answers "which Firebase project am I talking to?". This is why you never write an init call.
+
+> No network call happens here. It only loads configuration.
+
+#### 4. `DukkanApplication.onCreate`
+
+**What happens:** your app and Hilt are ready.
+
+**Why:** Hilt now knows *how* to build things, but it hasn't built `FirebaseAuth` yet.
+
+#### 5. First use: the `FirebaseAuth` instance is created
+
+**What happens:** a class asks for `FirebaseAuth` in its constructor. Hilt calls your provider in `FirebaseModule`:
+
+```kotlin
 @Provides @Singleton
 fun provideFirebaseAuth(): FirebaseAuth = Firebase.auth
-Firebase.auth takes the FirebaseApp from step 3 and returns its Auth client. The client also loads any saved user from the phone's storage.
-Why @Singleton: one client for the whole app, so every screen sees the same signed-in user.
-Why Hilt and not getInstance() everywhere: one place to configure it, and tests can replace it.
-6. Login: from the screen down to Firebase
-Layer	What it does	Why it exists
-LoginScreenContent	Sends LoginClicked	The UI only draws and reports taps
-LoginViewModel	Validates the fields, shows the spinner	Screen logic and state
-SignInWithEmailUseCase	Signs in, saves Remember Me, syncs the profile	The business steps of "log in"
-AuthRepositoryImpl	Returns Success or Failure	The rest of the app never sees exceptions
-AuthRemoteDataSource	Calls Firebase	The only place that knows Firebase Auth
+```
+
+`Firebase.auth` takes the `FirebaseApp` from step 3 and returns its Auth client. The client also loads any saved user from the phone's storage.
+
+- **Why `@Singleton`:** one client for the whole app, so every screen sees the same signed-in user.
+- **Why Hilt and not `getInstance()` everywhere:** one place to configure it, and tests can replace it.
+
+#### 6. Login: from the screen down to Firebase
+
+| Layer | What it does | Why it exists |
+|---|---|---|
+| `LoginScreenContent` | Sends `LoginClicked` | The UI only draws and reports taps |
+| `LoginViewModel` | Validates the fields, shows the spinner | Screen logic and state |
+| `SignInWithEmailUseCase` | Signs in, saves Remember Me, syncs the profile | The business steps of "log in" |
+| `AuthRepositoryImpl` | Returns `Success` or `Failure` | The rest of the app never sees exceptions |
+| `AuthRemoteDataSource` | Calls Firebase | The only place that knows Firebase Auth |
+
 The actual Firebase call is one line:
 
-
+```kotlin
 auth.signInWithEmailAndPassword(email, password).await()
-It returns a Task (a result that arrives later). await() pauses the coroutine without freezing the screen.
+```
 
-7. What happens on the server
-What happens: the SDK sends the email and password over HTTPS, with your API key to identify the project. Google checks the password.
+It returns a `Task` (a result that arrives later). `await()` pauses the coroutine without freezing the screen.
+
+#### 7. What happens on the server
+
+**What happens:** the SDK sends the email and password over HTTPS, with your API key to identify the project. Google checks the password.
+
 If it's correct, two tokens come back:
-ID token: proves who you are. It lasts about 1 hour, and Firestore rules read it as request.auth.
-Refresh token: gets a new ID token automatically.
-The SDK saves the session on the phone, so auth.currentUser is no longer null.
-Why tokens: your app doesn't need to keep or resend the password.
-8. The result comes back
-Success: FirebaseUser is mapped to your AuthUser. The use case syncs users/{uid} in Firestore, and the ViewModel navigates to Home (or to Verify email if needed).
-Failure: the exception is converted and shown as a toast:
 
+| Token | Role |
+|---|---|
+| **ID token** | Proves who you are. Lasts about 1 hour. Firestore rules read it as `request.auth` |
+| **Refresh token** | Gets a new ID token automatically |
+
+The SDK saves the session on the phone, so `auth.currentUser` is no longer `null`.
+
+**Why tokens:** your app doesn't need to keep or resend the password.
+
+#### 8. The result comes back
+
+- **Success:** `FirebaseUser` is mapped to your `AuthUser`. The use case syncs `users/{uid}` in Firestore, and the ViewModel navigates to Home (or to Verify email if needed).
+- **Failure:** the exception is converted and shown as a toast:
+
+```
 FirebaseAuthException → AppException → AppFailure → "Incorrect email or password"
-Next time the app opens
-Steps 2–5 repeat, then auth.currentUser is read from the phone, with no network and no password. That's why the user stays logged in.
+```
 
-Where your code is today
-Steps 1–4 already work in your project. Steps 6–8 don't yet: AuthRepositoryImpl.kt is still a placeholder and the login ViewModel has a TODO. You'll write them with docs 06 to 12. For more detail on steps 1–5, see 01_firebase_fundamentals.md.
+### Next time the app opens
 
-irebaseInitProvider to your manifest.  explain for me this point simpe
-The idea in one sentence
-FirebaseInitProvider is a small class inside the Firebase library that starts Firebase for you, so you don't write any init code.
+Steps 2–5 repeat, then `auth.currentUser` is read from the phone, with no network and no password. That's why the user stays logged in.
 
-3 things to understand
-1. Your manifest is built from several manifests
+### Where your code is today
 
-Each library has its own AndroidManifest.xml. At build time, Gradle merges them all into the one that goes into your APK.
+Steps 1–4 already work in your project. Steps 6–8 don't yet: `AuthRepositoryImpl.kt` is still a placeholder and the login ViewModel has a TODO. You'll write them with docs 06 to 12. For more detail on steps 1–5, see §4 and §5 above.
 
+---
 
+## 10. `FirebaseInitProvider`, simply
+
+**In one sentence:** `FirebaseInitProvider` is a small class inside the Firebase library that starts Firebase for you, so you don't write any init code.
+
+### 10.1 Your manifest is built from several manifests
+
+Each library has its own `AndroidManifest.xml`. At build time, Gradle merges them all into the one that goes into your APK.
+
+```
 your AndroidManifest.xml
  + Firebase library's AndroidManifest.xml
  = the final manifest in the APK
+```
+
 That's why you don't see it in your own file. The Firebase library declares roughly this:
 
-
+```xml
 <provider
     android:name="com.google.firebase.provider.FirebaseInitProvider"
     android:authorities="com.example.dukkanapp.firebaseinitprovider"
     android:exported="false" />
-2. It's a ContentProvider
+```
 
-A ContentProvider is normally used to share data between apps. Firebase doesn't use it for data. It uses one Android rule: providers are created automatically when your app starts, before Application.onCreate().
+### 10.2 It's a `ContentProvider`
 
+A `ContentProvider` is normally used to share data between apps. Firebase doesn't use it for data. It uses one Android rule: **providers are created automatically when your app starts, before `Application.onCreate()`**.
 
+```
 App process starts
    ↓
 FirebaseInitProvider.onCreate()   ← Android calls it, not you
@@ -463,37 +498,48 @@ FirebaseInitProvider.onCreate()   ← Android calls it, not you
 DukkanApplication.onCreate()
    ↓
 MainActivity.onCreate()
-3. What it does inside
+```
+
+### 10.3 What it does inside
 
 Basically one line:
 
-
+```kotlin
 FirebaseApp.initializeApp(context)
-It reads the strings generated from google-services.json (project id, app id, API key) and creates the FirebaseApp. There's no internet call.
+```
 
-Why Firebase does this
-You can't forget to initialize it.
-Firebase is ready before any of your code runs, so Firebase.auth works anywhere.
-See it yourself
-In Android Studio, open app/src/main/AndroidManifest.xml and click the Merged Manifest tab at the bottom. Search for FirebaseInitProvider.
+It reads the strings generated from `google-services.json` (project id, app id, API key) and creates the `FirebaseApp`. There's no internet call.
 
-Real-life picture
-It's like a shop's electricity switching on automatically when the door opens. You walk in (Application.onCreate) and the lights (FirebaseApp) are already on.
+### Why Firebase does this
 
-explain for me simple the role of AndroidManifest
-The idea in one sentence
-AndroidManifest.xml is your app's ID card: it tells Android what your app contains and what it needs, before running any of your code.
+- You can't forget to initialize it.
+- Firebase is ready before any of your code runs, so `Firebase.auth` works anywhere.
 
-Why Android needs it
+### See it yourself
+
+In Android Studio, open `app/src/main/AndroidManifest.xml` and click the **Merged Manifest** tab at the bottom. Search for `FirebaseInitProvider`.
+
+> **Real-life picture:** it's like a shop's electricity switching on automatically when the door opens. You walk in (`Application.onCreate`) and the lights (`FirebaseApp`) are already on.
+
+---
+
+## 11. The role of `AndroidManifest.xml`, simply
+
+**In one sentence:** `AndroidManifest.xml` is your app's ID card. It tells Android what your app contains and what it needs, before running any of your code.
+
+### Why Android needs it
+
 Android can't read your Kotlin files to guess what your app does. It reads the manifest to know:
 
-which class to start
-which screen opens when the user taps the icon
-which permissions the app wants
+- which class to start,
+- which screen opens when the user taps the icon,
+- which permissions the app wants.
+
 If something isn't declared there, Android acts as if it doesn't exist.
 
-Your manifest, explained
+### Your manifest, explained
 
+```xml
 <application
     android:name=".DukkanApplication"      <!-- the first of your classes to start -->
     android:icon="@mipmap/ic_launcher"     <!-- icon on the phone -->
@@ -511,21 +557,179 @@ Your manifest, explained
         </intent-filter>
     </activity>
 </application>
-The intent-filter means: "show this app in the launcher, and open MainActivity when it's tapped."
+```
 
-The 4 kinds of components you declare
-Component	What it is	Example
-activity	A screen	MainActivity
-service	Work with no screen	Receiving push notifications
-receiver	Reacts to system events	"The phone finished restarting"
-provider	Shares data, and starts early	FirebaseInitProvider
-It also declares permissions
+The `intent-filter` means: "show this app in the launcher, and open `MainActivity` when it's tapped."
 
+### The 4 kinds of components you declare
+
+| Component | What it is | Example |
+|---|---|---|
+| `activity` | A screen | `MainActivity` |
+| `service` | Work with no screen | Receiving push notifications |
+| `receiver` | Reacts to system events | "The phone finished restarting" |
+| `provider` | Shares data, and starts early | `FirebaseInitProvider` |
+
+### It also declares permissions
+
+```xml
 <uses-permission android:name="android.permission.INTERNET" />
+```
+
 You didn't write this one, but Firebase needs internet. Its library manifest declares it, and the merge adds it to yours.
 
-What you'll add later
-Facebook login (doc 15): your Facebook app ID and an activity that receives the user coming back from the browser.
-Push notifications: a service and the notification permission.
-Real-life picture
-It's like the directory board at a building entrance: it lists which offices exist, where the main entrance is, and what access is needed. Android reads the board before going inside.
+### What you'll add later
+
+- **Facebook login (doc 15):** your Facebook app ID and an activity that receives the user coming back from the browser.
+- **Push notifications:** a service and the notification permission.
+
+> **Real-life picture:** it's like the directory board at a building entrance. It lists which offices exist, where the main entrance is, and what access is needed. Android reads the board before going inside.
+
+---
+
+## 12. Questions and answers, simply
+
+Short answers to questions that came up while reading this doc.
+
+### 12.1 What is App Check and Play Integrity? (§1)
+
+**In one sentence:** App Check makes sure requests to Firebase come from **your real app**, not from a script that copied your API key. On Android it uses **Play Integrity**, a Google service that checks the phone and the app.
+
+> **Real-life picture:** a nightclub. The API key is the club's **address**, and everyone knows it. App Check is the **guard** at the door. Google checks the app and gives it a **ticket** (token). Firebase lets in only requests that carry a ticket.
+
+```
+Real Dukkan app ──► Google: "Real app on a real phone?" ──► "Yes, here is a ticket 🎫"
+Real Dukkan app ──► Firebase + 🎫  ──► ✅ allowed
+Hacker script   ──► Firebase (no ticket) ──► ❌ blocked
+```
+
+| Build | Provider | Why |
+|---|---|---|
+| Release (Play Store) | Play Integrity | Real check by Google |
+| Debug (emulator, your phone) | Debug provider | Play Integrity fails on emulators. The debug provider prints a token in Logcat, and you register it in the console. **Never ship it in release** |
+
+Start in **monitor mode** (Firebase only counts good and bad requests). Switch to **enforce** (block bad requests) once almost all traffic is verified. Setup is in [../firebase/01_project_setup.md](../firebase/01_project_setup.md).
+
+### 12.2 `Application.onCreate` vs `MainActivity.onCreate` (§4)
+
+**In one sentence:** `Application.onCreate` runs **once per process**, for the whole app. `MainActivity.onCreate` runs each time the **screen** is created.
+
+> **Real-life picture:** the Application is the **shop building**, opened once in the morning. The Activity is a **room** that can be set up again many times a day.
+
+| | `Application.onCreate` | `MainActivity.onCreate` |
+|---|---|---|
+| How many times | Once per process | Many times |
+| Has a UI? | No | Yes (`setContent { … }`) |
+| Use it for | App-wide setup: Hilt, App Check, logging, notification channels | Building the screen: `setContent`, edge-to-edge, splash |
+| In Dukkan | `DukkanApplication` (`@HiltAndroidApp`) | `MainActivity` (`@AndroidEntryPoint`) hosts all Compose screens |
+
+| Situation | `Application.onCreate` | `MainActivity.onCreate` |
+|---|---|---|
+| First launch | ✅ | ✅ |
+| Rotation, dark mode, language change | ❌ | ✅ (activity rebuilt) |
+| Android kills the process in the background, user comes back | ✅ | ✅ |
+
+**Rule:** code that must run **once** (e.g. installing App Check) goes in `Application`. Code that **builds the screen** goes in the Activity. Keep `Application.onCreate` fast: the user sees nothing until it finishes.
+
+### 12.3 What is `FirebaseInstallations` for? (§5.3)
+
+**In one sentence:** it gives an **ID for this app install on this phone**, stable until uninstall or clear data.
+
+> **Real-life picture:** a hotel. The **user (`uid`)** is the guest. The **installation ID** is a room key card. One guest can have several cards (phone, tablet).
+
+```
+User Ahmed (uid = "u123")
+ ├── Samsung phone → installation "fA3dQ…"
+ └── Tablet        → installation "kP9zL…"
+```
+
+**Why Dukkan needs it:** push notifications. Each device is saved as `users/{uid}/devices/{installationId}` with its FCM token.
+
+- **No duplicates:** the same phone overwrites its own document.
+- **Clean logout:** delete only this device's document. Other devices keep receiving notifications.
+
+| Situation | Same ID? |
+|---|---|
+| Restart, update, logout and login again | ✅ same |
+| Uninstall + reinstall, clear data, new phone | ❌ new |
+
+| ID | Identifies | Changes when |
+|---|---|---|
+| `uid` | The **person** | Never |
+| Installation ID | This **install on this phone** | Reinstall or clear data |
+| FCM token | The **address** for push notifications | Can refresh any time, so we store it **inside** the installation document |
+
+It needs no permission and holds no personal data.
+
+### 12.4 What is `viewModelScope`, and does it run on the main thread? (§6.3)
+
+**`viewModelScope`** is a place to launch coroutines that belongs to a ViewModel. When the ViewModel is destroyed, all its coroutines are **cancelled automatically**.
+
+**Yes, it runs on the main thread** (`Dispatchers.Main.immediate`). Firebase still doesn't freeze the screen, because `await()` **suspends**, it doesn't **block**:
+
+| Word | Meaning | Real-life picture |
+|---|---|---|
+| **Block** | The thread waits and does nothing else. Screen freezes ❌ | You stand at the oven for 20 minutes. No one serves customers |
+| **Suspend** | The coroutine pauses, the thread is free ✅ | You set a timer and serve customers. You come back when it rings |
+
+```kotlin
+viewModelScope.launch {          // main thread
+    showSpinner()                // 1. main: show loading
+    val user = auth
+        .signInWithEmailAndPassword(e, p)
+        .await()                 // 2. pause ⏸ main thread is FREE, Firebase works on its own thread
+    goToHome(user)               // 3. back on main ▶ when the result arrives
+}
+```
+
+```
+Main thread:     [show spinner] ─ free (draws UI, taps…) ─ [go to Home]
+Firebase thread:                [network call ...........]
+```
+
+**Why not `Dispatchers.IO`?** IO is for **blocking** code (big file reads, old Java libraries). Firebase already works on its own threads, so moving to IO just means waiting on another thread, which adds nothing.
+
+### 12.5 What are a certificate, SHA-1 and SHA-256? (§8)
+
+| Term | Simple meaning | Secret? |
+|---|---|---|
+| **Certificate (keystore)** | Your **stamp**. Every APK must be stamped (signed) before Android installs it | 🔒 Yes: the file and its password |
+| **SHA-1 / SHA-256** | The **fingerprint** of the stamp: a short code that identifies it without revealing it. SHA-256 is longer and newer; Firebase wants both | ✅ No, public |
+
+> **Real-life picture:** your **hand** is the certificate, and you keep it. Your **fingerprint** is the SHA. You can give the fingerprint to the police (Firebase) so they recognize you, but nobody can rebuild your hand from it.
+
+**Why signing exists:** it proves who made the APK, and an update must have the same stamp. So nobody can publish a fake "Dukkan" update over yours.
+
+**Why Firebase needs the SHA:** before Google sign-in, Google compares the APK's fingerprint with the list in Firebase:
+
+```
+APK SHA = 5E:8F:…  in the list? ✅ → Google sign-in works
+APK SHA = 9A:11:…  in the list? ❌ → error [28444] "Developer console is not set up correctly"
+```
+
+| Forgot to add… | What breaks |
+|---|---|
+| Debug SHA of your PC | Google login when you run from Android Studio |
+| Upload SHA | Google login in builds you sign yourself |
+| Play App Signing SHA | Google login **for real users** from the Play Store |
+
+**Get your debug SHA:** run `./gradlew signingReport` from the project root, copy `SHA1` and `SHA-256` under `Variant: debug`, add them in Project settings → Your apps → **Add fingerprint**, then download `google-services.json` again.
+
+---
+
+## Check
+
+- [ ] I can explain why the API key in `google-services.json` is not a secret.
+- [ ] I know which `oauth_client` type becomes `R.string.default_web_client_id`, and why my current JSON doesn't have it yet.
+- [ ] I know why our Firebase dependencies have no version, and that `-ktx` imports are gone in BoM 34.
+- [ ] I can draw the start-up order: `FirebaseInitProvider` → `Application` → first injection creates `FirebaseAuth`.
+- [ ] I know `Firebase.auth === FirebaseAuth.getInstance()` and that settings / `useEmulator` must run before first use.
+- [ ] I know `await()` throws the Firebase exception, and that cancelling my coroutine does not cancel the Firebase task.
+- [ ] I know why `CancellationException` is rethrown in `guardException`.
+- [ ] I know which SHA fingerprints I must register and why.
+- [ ] I can explain what `FirebaseInitProvider` does and why I never call `initializeApp`.
+- [ ] I can explain what the manifest declares and how library manifests get merged into mine.
+- [ ] I can explain what App Check with Play Integrity protects, and why the debug provider never ships.
+- [ ] I know what belongs in `Application.onCreate` vs `MainActivity.onCreate`.
+- [ ] I know what the installation ID is and why it is the document id in `devices/`.
+- [ ] I can explain why `await()` in `viewModelScope` doesn't freeze the UI.

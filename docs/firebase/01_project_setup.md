@@ -218,3 +218,115 @@ On a physical phone, use your computer's LAN IP instead of `10.0.2.2`, and allow
 - [ ] New Gradle dependencies sync.
 - [ ] `firebase emulators:start` shows the UI at `http://localhost:4000`.
 - [ ] Debug build with `USE_FIREBASE_EMULATORS=true` signs in against the Auth emulator.
+
+# Play Integrity, explained simply
+
+## What it is
+
+Your app talks to Firebase (Firestore, Storage, Functions). Firebase needs to know **who is calling**:
+
+- ✅ your real Dukkan app, installed from the Play Store, or
+- ❌ a hacker's script that copied your API key from `google-services.json`
+
+**Play Integrity** is a Google service that answers that question. **App Check** is the Firebase feature that uses it.
+
+### Example: a nightclub door
+
+- **API key** = the club's address. Everyone knows it, so it is not a secret.
+- **App Check + Play Integrity** = the guard at the door. Google checks the phone and the app, then gives it a **ticket** (token).
+- **Firebase** only lets in requests that carry a valid ticket.
+
+
+
+```
+Real Dukkan app ──► Google: "Is this the real app on a real phone?"
+                    Google: "Yes, here is a ticket 🎫"
+Real Dukkan app ──► Firebase + 🎫 ──► ✅ allowed
+
+Hacker script   ──► Firebase (no ticket) ──► ❌ blocked
+```
+
+### Why the doc has two providers
+
+| Build                              | Provider           | Why                                                          |
+| ---------------------------------- | ------------------ | ------------------------------------------------------------ |
+| **Release** (Play Store)           | `PlayIntegrity...` | Real check by Google                                         |
+| **Debug** (your laptop / emulator) | `DebugAppCheck...` | Play Integrity fails on emulators. The debug provider prints a token in Logcat. You paste it in the Firebase console, and Firebase trusts your test device |
+
+The debug provider must **never** be in the release app, or anyone could get in. That is why the doc uses `debugImplementation`.
+
+### "Monitor mode" first
+
+At the start, Firebase only **watches** and counts good and bad requests, without blocking anything. When you see that almost all traffic is verified, you switch to **enforce** and Firebase starts blocking. If you enforce on day 1, a small mistake can block your real users.
+
+------
+
+## Section 3: Firebase CLI and folders
+
+**The CLI** is a terminal tool for managing Firebase from your PC instead of clicking in the website.
+
+
+
+```bash
+npm install -g firebase-tools   # install once
+firebase login                  # connect it to your Google account
+firebase init firestore functions storage emulators   # create the config files
+```
+
+**The folder `firebase/`** keeps all server-side files in git:
+
+| File                     | What it holds (simple)                                       |
+| ------------------------ | ------------------------------------------------------------ |
+| `firebase.json`          | The main settings: where the files are and which ports the emulators use |
+| `.firebaserc`            | Which Firebase project to use                                |
+| `firestore.rules`        | Who can read and write which data (example: "a customer can only read their own orders") |
+| `firestore.indexes.json` | Indexes so complex queries work (example: "orders by user, sorted by date") |
+| `storage.rules`          | Who can upload and read images                               |
+| `functions/`             | Your server code (example: "when an order is created, send a notification to the team") |
+
+**Commands:**
+
+- `firebase emulators:start ...` → runs a **fake Firebase on your laptop** for free testing
+- `firebase deploy --only firestore:rules` → sends your rules to the **real** Firebase
+
+Example: you change a rule in `firestore.rules`, test it on the emulator, commit it to git, then run `deploy`. You never edit rules in the website.
+
+------
+
+## Section 4: Point the app at the emulators
+
+The emulators run on your PC. Your Android app has to be told: **"don't talk to the real Firebase, talk to my PC."**
+
+
+
+```kotlin
+if (BuildConfig.USE_FIREBASE_EMULATORS) {
+    auth.useEmulator("10.0.2.2", 9099)
+    firestore.useEmulator("10.0.2.2", 8080)
+}
+```
+
+- **`10.0.2.2`** = a special address. Inside the Android emulator it means "my computer". (`localhost` would mean the emulator itself.)
+- **9099, 8080...** = the ports from `firebase.json`. Each service has its own.
+- **On a real phone:** use your PC's Wi-Fi IP instead, for example `192.168.1.15`.
+
+**Why a flag (true/false) instead of "always use the emulator in debug"?** Sometimes you want a debug build to use the **real** Firebase, for example to test push notifications, which don't work with emulators. So you flip the flag yourself:
+
+- `true` → fake local Firebase
+- `false` → real Firebase
+
+**"Call `useEmulator` before the first use":** you must set the address before the app makes its first Firebase call. Otherwise it is already connected to the real server and the call has no effect.
+
+------
+
+## Section 5: Notes
+
+1. **Offline cache:** Firestore keeps a copy of the data on the phone. Example: the user opens their orders in the metro without internet, and the orders still show. It is on by default.
+2. **Don't create data by hand in the console:** write a seed script that adds test products and categories. Then the emulator and production have the same structure, with no typos like `prodcuts` vs `products`.
+3. **The API key is not a secret:** everyone who downloads your APK can see it, and that is fine. Real security comes from **rules** (who can do what) plus **App Check** (only your real app can call).
+
+------
+
+## In one sentence
+
+The **CLI** manages Firebase from your PC, the **emulators** are a free local copy for testing, the **flag** lets you choose real or local, and **App Check with Play Integrity** makes sure only your real app can use your Firebase.
