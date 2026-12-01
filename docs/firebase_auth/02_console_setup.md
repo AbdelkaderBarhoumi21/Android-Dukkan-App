@@ -10,16 +10,23 @@ State on 2026-11-30 (see [00 § 2](00_README.md#2-what-the-console-looks-like-to
 
 ---
 
-## Step 1: Project settings (name and support email)
+## Step 1: Public name and support email (nothing to click yet)
 
-**Where:** Firebase console → ⚙ (Project settings) → **General**.
+On this project, **Project settings → General** has **no** "Public-facing name" or "Support email" field (checked 2026-12-01). It only shows Project name, Project ID, Project number and Environment.
 
-1. **Public-facing name** → set to `Dukkan`.
-2. **Support email** → choose your account (or a team address later).
+Firebase asks for both in the **form that enables Google sign-in**. So the order is:
 
-**Why:** the public name is `%APP_NAME%` in every email Firebase sends (verify, reset). The support email is shown on Google's consent screen and is **required** before you can enable Google sign-in.
+1. **Step 2:** add the SHA fingerprints.
+2. **Step 4.2:** enable Google, and type the name and email there.
 
-**If you skip it:** emails say "Verify your email for project-972927315033", and the Google provider refuses to save.
+| Value | Set it to | Why |
+|---|---|---|
+| Public-facing name | `Dukkan` (today: `project-972927315033`) | It's `%APP_NAME%` in every email Firebase sends (verify, reset) |
+| Support email | your account (or a team address later) | Users can see it on Google's sign-in screen. **Required** to enable Google |
+
+**If you skip it:** emails say "Verify your email for project-972927315033".
+
+> "Project name" (`Dukkan App`) is a different thing: it's the name **you** see in the console, not the one users see.
 
 ---
 
@@ -130,10 +137,18 @@ Open it and check:
 
 ### 4.2 Google
 
-1. **Add new provider** → **Google** → **Enable**.
-2. **Public-facing name for project:** `Dukkan`.
-3. **Support email for project:** your account.
-4. **Save.**
+**Before you start:** Step 2 is done (SHA-1 and SHA-256 added).
+
+1. Click **Add new provider**.
+2. Choose **Google** (under *Additional providers*).
+3. Turn on the **Enable** switch. The two fields below only appear after this.
+4. **Public-facing name for project:** replace `project-972927315033` with `Dukkan`.
+5. **Support email for project:** it says "Not configured"; choose your account from the list.
+6. **Save.**
+
+The form also says you must provide the **SHA-1 release fingerprint**. For development, the debug SHA from Step 2 is enough. Add the release ones before publishing (Step 2.2).
+
+After saving, the public name and support email should also be editable in **Project settings → General**.
 
 What Firebase does behind the scenes:
 
@@ -408,7 +423,7 @@ When you build Cloud Functions or Storage, you'll upgrade to **Blaze**. The same
 
 ## Check
 
-- [ ] Public-facing name is "Dukkan" and the support email is set.
+- [ ] Public-facing name is "Dukkan" and the support email is set (in the Google form, Step 4.2).
 - [ ] Debug SHA-1 **and** SHA-256 are listed under the Android app.
 - [ ] Firestore `(default)` exists in `europe-west1`, Production mode, with the temporary users/devices rules published.
 - [ ] Email/Password on, Email link off.
