@@ -30,6 +30,7 @@ Read them in order. Docs 01–05 teach the concepts. You write no code in them, 
 | 14 | [14_google_sign_in.md](14_google_sign_in.md) | **Code:** "Continue with Google" (Credential Manager → Firebase) |
 | 15 | [15_facebook_login.md](15_facebook_login.md) | **Code:** "Continue with Facebook" (Facebook SDK → Firebase) |
 | 16 | [16_rules_testing_checklist.md](16_rules_testing_checklist.md) | Rules for `users` / `devices`, emulator, manual test matrix, final checklist |
+| 17 | [17_debug_release_and_stores.md](17_debug_release_and_stores.md) | **Later:** release keystore, sharing an APK, adding release keys to Firebase and Meta, other stores (Samsung, Xiaomi, Amazon…) |
 
 ---
 

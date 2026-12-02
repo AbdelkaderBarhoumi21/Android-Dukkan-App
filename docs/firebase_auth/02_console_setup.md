@@ -6,6 +6,10 @@ Project: **`dukkan-app-cc6ef`** ("Dukkan App"), Android app **`com.example.dukka
 
 State on 2026-11-30 (see [00 § 2](00_README.md#2-what-the-console-looks-like-today-checked-2026-11-30)): Email/Password on, Google and Facebook off, no SHA, Firestore not created, default email templates.
 
+**Done by 2026-12-02 (checked in the console):** Email/Password, Google and Facebook enabled; Firestore `(default)` created with the temporary rules of Step 3.1; Google consent screen app name and support email set; Meta app `Dukkan` created with the Android platform (Google Play tab only). **Still open:** email templates (Step 6), account settings (Step 7), the final Firestore rules (doc 16), and everything marked "later" below.
+
+> **Real screens differ from older notes.** Where this doc says "(seen on our console)", it comes from the real project, not from memory.
+
 > Console labels change from time to time. If a label below doesn't match exactly, look for the closest one in the same area. The goal of each step is written next to it.
 
 ---
@@ -68,6 +72,10 @@ Click **Add fingerprint**, paste the SHA-1, save. Repeat for the SHA-256.
 
 **Later (before release):** add the **upload key** SHA and the **Play App Signing** SHA (Play Console → your app → App integrity → App signing). Users install the Play-signed APK, so without that one Google sign-in works in debug but fails in production.
 
+**Not publishing on Google Play?** The same rule applies to whichever key signs the APK people install. Creating a release key, sharing an APK and adding Samsung/Xiaomi/Amazon stores later are in [17_debug_release_and_stores.md](17_debug_release_and_stores.md).
+
+**Two quirks of the Google form (seen on our console):** it mentions the "SHA-1 release fingerprint", but for development the **debug** one is enough. And each computer you build on has its **own** debug key: add its SHA too.
+
 **If you skip it:** Google sign-in fails with a developer-configuration error (doc 14 § errors). Each new computer you build on needs its own debug SHA added.
 
 ---
@@ -81,7 +89,10 @@ Click **Add fingerprint**, paste the SHA-1, save. Repeat for the SHA-256.
 | Edition (if asked) | **Standard** | The normal Firestore. Enterprise/MongoDB-compatible is not what our docs use |
 | Database ID | `(default)` | The SDK's `Firebase.firestore` opens `(default)`. A named database needs extra code everywhere |
 | Location | **`europe-west1` (Belgium)** | Closest to Tunisia. **It can never be changed** after creation. Functions and Storage will use the same region |
-| Rules start mode | **Production mode** | Starts as "deny everything". Test mode opens the whole database to the internet for 30 days |
+| Rules start mode | **Production mode** (selected by default) | Starts as "deny everything" (`allow read, write: if false;`, shown in the preview). Test mode opens the whole database to the internet for 30 days and then stops working |
+| Scheduled backups (optional step 4) | **Skip** | You have no data to protect yet. Add them later |
+
+The wizard has these steps in order: **Select edition → Database ID and location → Configure (rules mode) → Scheduled backups (optional)**. Click the pencil next to *Database ID and location* to double-check `(default)` and `europe-west1` **before** you create, because the location is permanent.
 
 ### 3.1 Paste the rules the auth screens need
 
@@ -165,19 +176,30 @@ Open the new file and check it contains `"client_type": 3` under `oauth_client`.
 
 **Where:** Google Cloud console (same project) → APIs & Services → **OAuth consent screen** (newer UI: "Google Auth Platform" → **Branding**).
 
-| Field | Value |
-|---|---|
-| App name | `Dukkan` |
-| User support email | your account |
-| App logo | optional (adding one may require Google verification) |
-| App home page | `https://dukkan.tn` |
-| Privacy policy | `https://dukkan.tn/privacy` (same as `AppLinks.PRIVACY`) |
-| Terms of service | `https://dukkan.tn/terms` (same as `AppLinks.TERMS`) |
-| Developer contact | your email |
+Direct link: `https://console.cloud.google.com/auth/branding?project=dukkan-app-cc6ef`
 
-**Why:** this is what users see in the Google account sheet ("Sign in to Dukkan"). Basic scopes (email, profile, openid) don't need Google's review.
+**What our project shows (seen on our console):**
 
-**If you skip it:** the sheet shows the project id instead of "Dukkan".
+| Field | State | What to do |
+|---|---|---|
+| App name | `Dukkan` (copied from Step 4.2) | Nothing |
+| User support email | set (copied from Step 4.2) | Nothing |
+| App logo | empty | Leave empty. Uploading one triggers Google's verification |
+| Application home page (marked required) | empty | **Wait.** See the warning below |
+| Application privacy policy link (marked required) | empty | **Wait** |
+| Application Terms of Service link | empty | **Wait** |
+| Authorised domain 1 | `dukkan-app-cc6ef.firebaseapp.com` | Leave it |
+| Developer contact email (required) | empty | Fill it only when you save the form |
+
+Also: **Audience** page → publishing status is **In production**, user type **External**. Leave both.
+
+> **Don't type `https://dukkan.tn/...` unless you own that domain and the pages exist.** Those URLs in `AppLinks.kt` are placeholders. Google only accepts domains listed under **Authorised domains**, and the branding verification can ask you to prove ownership.
+
+**For development you don't need to save this page.** Google sign-in only asks for the basic scopes (email, profile, openid), which need no review.
+
+**Later, before publishing:** put real home / privacy / terms pages on a domain you own → add the domain under **Authorised domains** (**Add domain**) → fill the three links and the developer contact email → **Save** → **Verify branding**. Then update `AppLinks.kt`.
+
+The page warns that branding "needs to be verified before it can be shown to users", so until then the Google sheet may not show "Dukkan". Sign-in still works.
 
 ---
 
@@ -216,7 +238,13 @@ Facebook sign-in needs an app **on Meta's side** too. Firebase only verifies the
 
 ### 5.4 Give the redirect URI to Meta
 
-**Where:** Meta app → **Facebook Login** (under your use case) → **Settings**.
+**Where (two ways):**
+
+- In your Meta app: **Use cases** (left menu) → on *"Authenticate and request data from users with Facebook Login"* click **Customize** → the **Settings** tab.
+- Or open this link, replacing `YOUR_APP_ID` with the App ID from App settings → Basic:
+  `https://developers.facebook.com/apps/YOUR_APP_ID/fb-login/settings/`
+
+If you can't find "Facebook Login" at all, add the product/use case from **Add product** or **Add use case**.
 
 - **Valid OAuth Redirect URIs:** paste the URI from 5.3.
 - Leave "Client OAuth login" and "Web OAuth login" on (defaults).
@@ -228,12 +256,32 @@ Facebook sign-in needs an app **on Meta's side** too. Firebase only verifies the
 
 **Where:** App settings → Basic → **Add platform** → **Android**.
 
+**Step 1, the "Select Android Store" box (seen on our console).** It lists many stores. It only describes where the app is distributed; **login depends on the key hash**, not on this list. Tick the stores you might use. We first ticked 7 (Amazon, APKPure, GetApps Xiaomi, Google Play, OPPO, Samsung Galaxy Store, vivo). Simplest choice: **Google Play Store** only, or Google Play + Samsung + Xiaomi + Amazon. APKPure is a third-party mirror, not a store you publish to. You can edit the list later.
+
+**Step 2, one tab per store you ticked.** Each tab has different fields:
+
+| Tab | Fields | What to do |
+|---|---|---|
+| **Google Play Store** | Package Names, Class name | `com.example.dukkanapp` and `com.example.dukkanapp.MainActivity` |
+| **Samsung Galaxy Store** | Package Names, **Content ID** (required) | Content ID is issued by Samsung when you register the app in their seller portal. You don't have one yet |
+| Amazon, Xiaomi | store-specific IDs (not checked) | Same: you get them when you register there |
+
+**Recommendation for now:** keep **only the Google Play Store tab**. On the Samsung / Amazon / Xiaomi tabs click **Remove App Store**. Add them back when you really publish there ([17](17_debug_release_and_stores.md)).
+
+**One shared box above the tabs:** **Key hashes** (see below). It applies to every store.
+
 | Field | Value |
 |---|---|
-| Google Play Package Name | `com.example.dukkanapp` |
-| Class Name | `com.example.dukkanapp.MainActivity` |
-| Key Hashes | see below |
+| Package Names (Google Play tab) | `com.example.dukkanapp` |
+| Class name (Google Play tab) | `com.example.dukkanapp.MainActivity` |
+| Key hashes (shared, top of the section) | see below |
 | Single Sign On | On |
+
+Leave the **Log In-App Purchases/Subscriptions** switches, **Install Referrer Decryption Key** and **Provide testing instructions** alone. They're for purchases and Meta's review.
+
+> **Unsaved changes are lost if you reload.** Click **Save Changes** at the very bottom of the page, then reload the page once to check that the Android section is still there.
+
+**"There was a problem verifying this package name" (red box):** Meta looks the package up on Google Play, and Dukkan isn't published yet. It went away on a second try on our project. Retry, and save; it doesn't block development.
 
 Facebook wants the **base64 SHA-1** key hash, not the hex SHA from step 2:
 
@@ -252,11 +300,19 @@ Paste it into **Key Hashes**. Add the release / Play signing hashes before relea
 
 **If the hash is wrong:** the Facebook SDK returns an error like "Invalid key hash. The key hash … does not match any stored key hashes". The message includes the hash the app actually used; you can paste that one.
 
+**Where to get it (macOS):** open **Terminal**, run the command above, and type `android` when asked for the password (nothing shows as you type). The output is one short line ending in `=`. If the keystore doesn't exist, run the app once from Android Studio first. Several computers = several hashes (comma-separated).
+
+**Alternative from the SHA-1 you already have:** `echo "SHA1_HEX_WITHOUT_COLONS" | xxd -r -p | base64`.
+
+**Release key:** repeat this with your release keystore before sharing an APK or publishing ([17](17_debug_release_and_stores.md)). Keep the debug hash too.
+
 ### 5.6 Permissions and app mode
 
 - Permissions we ask for: **`email`** and **`public_profile`**. Both are standard permissions, available without App Review.
 - **Development mode:** only people with a role on the Meta app (admins, developers, testers) can log in. Add test users under **App roles → Roles**.
 - **Live mode:** switch **App Mode → Live** before release. Meta requires the privacy URL, the icon and a category first.
+- **"Currently ineligible for submission"** (red box at the top of App settings → Basic, seen on our console): it lists the missing **App icon (1024×1024)**, **Privacy policy URL**, **User data deletion** and **Category**. It only blocks going Live. Ignore it during development.
+- **App secret:** shown as dots with a **Show** button. Copy it only to paste into Firebase (Step 5.3).
 
 **If you forget Live mode:** every real user sees an error saying the app is not set up / not available.
 
@@ -431,7 +487,10 @@ When you build Cloud Functions or Storage, you'll upgrade to **Blaze**. The same
 - [ ] OAuth consent screen shows "Dukkan" with privacy and terms URLs.
 - [ ] Meta app created; App ID and Client token noted (not secret); App Secret pasted only into Firebase.
 - [ ] Firebase's OAuth redirect URI added in Facebook Login → Settings.
-- [ ] Android platform added in Meta with package, `MainActivity` and the debug key hash.
+- [ ] Android platform added in Meta with package, `MainActivity` and the debug key hash, **saved** (reload the page to confirm).
+- [ ] Meta store tabs: only Google Play kept for now (Samsung/Amazon/Xiaomi need store IDs).
+- [ ] You copied the Meta **App ID** and **Client token** for doc 15 (not the App secret).
+- [ ] Google consent screen: nothing to save until you own a domain (Step 4.3).
 - [ ] Test users added under Meta app roles (app still in Development mode).
 - [ ] Templates: sender name "Dukkan", verify subject "Verify your Dukkan account", reset subject set; FR/AR versions checked.
 - [ ] "Link accounts that use the same email" kept; enumeration protection ON; create and delete enabled.
