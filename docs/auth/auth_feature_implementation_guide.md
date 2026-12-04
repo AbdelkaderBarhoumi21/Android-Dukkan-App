@@ -1,6 +1,6 @@
 # Auth Feature Implementation Guide
 
-> **Replaced by [../firebase_auth/00_README.md](../firebase_auth/00_README.md)** (written for the Figma-redesigned screens, with Google and Facebook). Kept for history.
+> **Replaced by [../firebase_auth/00_README.md](../firebase/auth/00_README.md)** (written for the Figma-redesigned screens, with Google and Facebook). Kept for history.
 
 Email/password **sign up** and **login** with Firebase Auth, an **email verification** screen, **Remember Me**, and a Firestore **user + device** schema ready for push notifications. Google and Apple sign-in are planned as TODOs.
 

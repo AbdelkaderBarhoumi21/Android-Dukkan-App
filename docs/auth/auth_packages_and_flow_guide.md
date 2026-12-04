@@ -1,6 +1,6 @@
 # Auth Packages, Instances and Flows
 
-> **Replaced by [../firebase_auth/00_README.md](../firebase_auth/00_README.md)** (written for the Figma-redesigned screens, with Google and Facebook). Kept for history.
+> **Replaced by [../firebase_auth/00_README.md](../firebase/auth/00_README.md)** (written for the Figma-redesigned screens, with Google and Facebook). Kept for history.
 
 The companion to the [Auth Feature Implementation Guide](auth_feature_implementation_guide.md). That guide is **what to type**. This one is **why it works**:
 
