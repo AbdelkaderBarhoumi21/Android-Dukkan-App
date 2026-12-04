@@ -9,7 +9,9 @@ This folder takes the auth screens you already built (Figma **02** and **02b**) 
 
 ## 1. Reading order
 
-Read them in order. Docs 01–05 teach the concepts. You write no code in them, but you will need them to understand every later line. From 06 on, you write code.
+Docs 01–05 teach the concepts. You write no code in them, but you will need them to understand every later line.
+
+> **To write the code, follow [doc 18](18_build_guide_tdd.md).** It gives every file in the order you type it, with its unit test right after, the command to run it, and the expected result. Docs 06–14 stay as the **explanation** of each step (the "why"); doc 18 links to them.
 
 | # | File | You learn / you write |
 |---|---|---|
@@ -31,6 +33,7 @@ Read them in order. Docs 01–05 teach the concepts. You write no code in them, 
 | 15 | [15_facebook_login.md](15_facebook_login.md) | **Code:** "Continue with Facebook" (Facebook SDK → Firebase) |
 | 16 | [16_rules_testing_checklist.md](16_rules_testing_checklist.md) | Rules for `users` / `devices`, emulator, manual test matrix, final checklist |
 | 17 | [17_debug_release_and_stores.md](17_debug_release_and_stores.md) | **Later:** release keystore, sharing an APK, adding release keys to Firebase and Meta, other stores (Samsung, Xiaomi, Amazon…) |
+| **18** | [18_build_guide_tdd.md](18_build_guide_tdd.md) | **Start coding here.** Every file of email sign up, verify email, log in, Remember Me, forgot password and Google, in order, each followed by its unit test (147 tests), plus an emulator integration test |
 
 ---
 

@@ -1,5 +1,7 @@
 # 06: Core Setup Code (Gradle, FirebaseModule, Paths, Fixes)
 
+> **Coding?** Follow [doc 18](18_build_guide_tdd.md) Part A (Steps A1–A4) and Step D1: same code, in order, with a unit test after each file. This doc explains the why.
+
 **You write:** `app/build.gradle.kts` (one flag), `core/di/FirebaseModule.kt` (rewrite), `core/firebase/FirestorePaths.kt` (new), small fixes in `core/error/…` and `core/common/mvi/AppCollectEffect.kt`.
 **Before:** doc 02 done (Firestore created, providers enabled, new `google-services.json` in `app/`).
 **After this doc:** the app builds, nothing behaves differently yet.

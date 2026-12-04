@@ -1,5 +1,7 @@
 # 08: Data Layer, Firebase Auth (Data Source, Mappers, Repositories)
 
+> **Coding?** Follow [doc 18](18_build_guide_tdd.md) Part C: same code, in order, with a unit test after each file. This doc explains the why.
+
 **You write:** `data/datasource/remote/AuthRemoteDataSource.kt`, `data/mapper/AuthUserMapper.kt`, `data/mapper/SocialCredentialMapper.kt`, `data/repository/AuthRepositoryImpl.kt` (replace the placeholder), `data/datasource/local/SessionLocalDataSource.kt`, `data/repository/SessionRepositoryImpl.kt`.
 **Read first:** doc 03 (what each `FirebaseAuth` call does and throws), doc 05 § 3 (the two guards).
 

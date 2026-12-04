@@ -1,5 +1,7 @@
 # 10: Flow, Sign Up (Figma 02.3 → 02.6)
 
+> **Coding?** Follow [doc 18](18_build_guide_tdd.md) Part E: same code, in order, with a unit test after each file. This doc explains the why.
+
 **You change:** `presentation/logic/signup/SignUpViewModel.kt`.
 **Unchanged:** `SignUpUiState`, `SignUpIntent`, `SignUpEffect`, `SignUpScreen`, `SignUpScreenContent`, navigation. The MVI contract you built for the Figma screen already has everything Firebase needs. Only the ViewModel's `TODO(firebase)` is replaced.
 

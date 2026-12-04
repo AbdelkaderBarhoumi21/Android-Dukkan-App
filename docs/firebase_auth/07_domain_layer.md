@@ -1,5 +1,7 @@
 # 07: Domain Layer (Models, Repository Interfaces, Use Cases)
 
+> **Coding?** Follow [doc 18](18_build_guide_tdd.md) Part B: same code, in order, with a unit test after each file. This doc explains the why. One difference: there, `SyncSignedInUserUseCase` and `SignOutUseCase` don't use `DeviceRepository` yet (it comes later, see doc 18 "Later").
+
 **You write:** everything under `features/auth/domain/`.
 **Rule for this whole doc:** no `android.*`, no `com.google.firebase.*` import. If the IDE suggests one, stop: something belongs in `data`.
 **After this doc:** the project **won't compile** until doc 08/09 implement the new repository methods. That's expected. Write 07 → 08 → 09 in one go.

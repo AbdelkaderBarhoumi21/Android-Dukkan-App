@@ -1,5 +1,7 @@
 # 12: Flow, Log In, Remember Me, App Start, Sign Out
 
+> **Coding?** Follow [doc 18](18_build_guide_tdd.md) Part G: same code, in order, with a unit test after each file. This doc explains the why.
+
 **You change:** `LoginEffect.kt`, `LoginViewModel.kt`, `LoginScreen.kt`, `AppNavHost.kt` (Login entry), `ResolveStartDestinationUseCase.kt`, `AppStartViewModel.kt`.
 **Social buttons on this screen:** docs 14 and 15 add Google and Facebook to the same ViewModel. Here: email + password only.
 

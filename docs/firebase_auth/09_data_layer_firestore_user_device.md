@@ -1,5 +1,7 @@
 # 09: Data Layer, Firestore (`users/{uid}`, `devices`) and DI
 
+> **Coding?** Follow [doc 18](18_build_guide_tdd.md) Part D: same code, in order, with a unit test after each file. This doc explains the why. One difference: there, only `users/{uid}` is built; the device document comes later (doc 18 "Later").
+
 **You write:** `data/mapper/UserFirestoreMapper.kt`, `data/datasource/remote/UserRemoteDataSource.kt`, `data/repository/UserRepositoryImpl.kt`, `data/device/DeviceInfoProvider.kt`, `data/datasource/remote/DeviceRemoteDataSource.kt`, `data/repository/DeviceRepositoryImpl.kt`, `di/AuthModule.kt` (complete).
 **Read first:** doc 04 (writes, transactions, offline), and the schema in [../firebase/04_customer_collections.md § 1](../firebase/04_customer_collections.md#1-usersuid-extended) and the auth guide's devices table (repeated in § 9.4 below).
 

@@ -1,5 +1,7 @@
 # 11: Flow, Email Verification (Figma 02.6 / 02.7 → 02.5 All set)
 
+> **Coding?** Follow [doc 18](18_build_guide_tdd.md) Part F: same code, in order, with a unit test after each file. This doc explains the why. One difference: there, the ViewModel reads its route arguments with `savedStateHandle.get("email")` instead of `toRoute()`, so it can be unit-tested on the JVM.
+
 **You change:** `presentation/logic/emailverification/EmailVerificationViewModel.kt`.
 **Unchanged:** state, intents, effects, `EmailVerificationScreen` (it already sends `ScreenResumed` on every `ON_RESUME`), content, navigation.
 

@@ -1,5 +1,7 @@
 # 13: Flow, Forgot Password (Figma 02.4)
 
+> **Coding?** Follow [doc 18](18_build_guide_tdd.md) Part H: same code, in order, with a unit test after each file. This doc explains the why.
+
 **You change:** `presentation/logic/forgotpassword/ForgotPasswordViewModel.kt`.
 **Unchanged:** state, intents, effects, screen, content, navigation.
 

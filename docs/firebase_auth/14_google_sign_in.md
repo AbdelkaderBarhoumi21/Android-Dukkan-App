@@ -1,5 +1,7 @@
 # 14: Google Sign-In ("Continue with Google", 02.1 and 02.2)
 
+> **Coding?** Follow [doc 18](18_build_guide_tdd.md) Part I: same code, in order, with a unit test after each file. This doc explains the why.
+
 **Before:** doc 02 § 2 (SHA-1 + SHA-256 added) and § 4 (Google provider enabled, **new `google-services.json` downloaded**).
 **You write:** Gradle deps, `presentation/social/SocialSignInResult.kt`, `presentation/social/GoogleSignInClient.kt`, a new MVI for 02.1 (`logic/authoptions/…`), changes to Login (state, intents, effects, ViewModel, content, screen), navigation, strings.
 **Doc 15 (Facebook) reuses everything here** except `GoogleSignInClient`.

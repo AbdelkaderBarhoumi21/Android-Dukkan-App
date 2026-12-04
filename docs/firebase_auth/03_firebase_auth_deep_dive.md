@@ -20,6 +20,136 @@ import kotlinx.coroutines.tasks.await             // Task<T>.await()
 
 ---
 
+## Start here: the simple version
+
+Read this first. The sections after it give the full detail. If something below is unclear later, come back to this part.
+
+### A. Two places where code runs
+
+```
+   YOUR PHONE                              GOOGLE'S SERVER
+ ┌───────────────┐      internet       ┌──────────────────┐
+ │ App           │ ─────────────────►  │ List of accounts │
+ │ Saved copy of │ ◄─────────────────  │ Passwords        │
+ │ the user      │                     │ The real data    │
+ └───────────────┘                     └──────────────────┘
+```
+
+| | **Local call (on the phone)** | **Server call (Google's server)** |
+|---|---|---|
+| Examples | `auth.currentUser`, `auth.signOut()` | `signInWithEmailAndPassword`, `sendPasswordResetEmail`, `reload()` |
+| What it does | Reads or deletes the **saved copy** on the phone | Sends a request over the internet and waits for the answer |
+| Speed | Instant | Takes a moment |
+| Needs internet | No | **Yes** |
+| Can it fail | No | **Yes** (no internet, wrong password, disabled account) |
+| Needs `await()` | No | **Yes** |
+
+**Simple rule:** when Firebase talks to the server, handle errors and use `await()`.
+
+`await()` means "pause this function until the server answers, but keep the screen smooth".
+
+### B. The main objects, in one line each
+
+| Object | Simple meaning | Holds |
+|---|---|---|
+| `FirebaseAuth` | The **one door** to everything about login. One per app | The saved user and tokens (a private file on the phone), and the email language |
+| `FirebaseUser` | A **saved copy** of the signed-in account | `uid`, `email`, `displayName`, `isEmailVerified`, `providerData` |
+| `AuthResult` | What a sign-in **gives back** | The `user`, and `isNewUser` (was the account just created?) |
+| `AuthCredential` | A Google or Facebook token **wrapped for Firebase** | Nothing is sent until you call `signInWithCredential` |
+
+**You never create `FirebaseAuth` yourself.** `FirebaseModule` provides it, and only `AuthRemoteDataSource` uses it.
+
+### C. Four things to remember about `FirebaseUser`
+
+1. **`email` can be `null`** (some Facebook users). So our `AuthUser.email` is `String?`.
+2. **`isEmailVerified` is a saved copy.** It changes only after `reload()`. See § E.
+3. **`photoUrl` is a `Uri`.** We convert it to text before the domain sees it.
+4. **`providerData` starts with `"firebase"`.** We remove it, so a user with email only has `["password"]`.
+
+### D. Which method for which screen
+
+| Screen | Method | What happens |
+|---|---|---|
+| Sign up | `createUserWithEmailAndPassword` | The server creates the account and signs the user in |
+| Sign up | `updateProfile` | Saves the user's name |
+| Sign up, Resend | `sendEmailVerification` | Sends the verify link |
+| Verify email | `reload()` | Asks the server for the latest copy of the user |
+| Log in | `signInWithEmailAndPassword` | The server checks the password |
+| Google, Facebook | `signInWithCredential` | The server checks the token. `isNewUser` decides: All set or Home |
+| Forgot password | `sendPasswordResetEmail` | Sends a reset link. The app isn't involved after that |
+
+### E. How email verification works
+
+```
+App sends the email
+        ↓
+User taps the link in their mail app
+        ↓
+A Firebase web page marks the account as verified ON THE SERVER
+        ↓
+User comes back to the app
+        ↓
+App calls reload()  →  the phone gets the new "verified" status
+```
+
+Nothing tells the phone about the change. That's why the app calls `reload()` when the user returns, and why a verify screen built without it would stay stuck forever.
+
+### F. Errors, in simple words
+
+**Example:** the user signs up with an email that already exists.
+
+```
+Firebase throws: FirebaseAuthUserCollisionException (code ERROR_EMAIL_ALREADY_IN_USE)
+        ↓  AppFirebaseExceptionMapper → DefaultFailureMapper
+Our app shows:   "This email is already registered"
+```
+
+If you don't handle errors, you get one of three results:
+
+| What you do | What the user sees |
+|---|---|
+| Nothing | The app **crashes** |
+| Handle it badly | "Something went wrong" (the user can't fix it) |
+| Handle it well | A clear message they can act on |
+
+The common cases:
+
+| Situation | Toast |
+|---|---|
+| Email already registered | "This email is already registered" |
+| Wrong password **or** unknown email | "Incorrect email or password" |
+| No internet | "No internet connection…" |
+| Too many tries | "Too many attempts…" |
+| Account disabled | "This account has been disabled…" |
+| Setup mistake (e.g. provider off in the console) | "Something went wrong" (we also report it to the team) |
+
+Wrong password and unknown email show the **same** message on purpose. Otherwise an attacker could test which emails have accounts.
+
+### G. Tokens, in simple words
+
+- **ID token:** like a day pass. It lasts 1 hour, and Firebase sends it with every request.
+- **Refresh token:** like a membership card. It gets a new pass when the old one expires.
+
+After a password reset, every device's membership card is cancelled, so other phones get logged out.
+
+### H. One account per email
+
+| Situation | Result |
+|---|---|
+| Email account, then **Google** with the same Gmail | Works. Google is trusted for Gmail |
+| Email account, then **Facebook** with the same email | Refused: "Sign in using your original method" |
+| Facebook user without an email | No conflict is possible |
+
+### I. What to remember
+
+1. `FirebaseAuth` is the door, and there's one of it.
+2. `currentUser` and `signOut` are instant and local.
+3. Everything that talks to the server can fail, so handle errors.
+4. `isEmailVerified` is a saved copy: call `reload()` to refresh it.
+5. Every Firebase error becomes a friendly message through our pipeline.
+
+---
+
 ## 1. The objects at a glance
 
 | Class | What it is | You get it from |
