@@ -298,11 +298,11 @@ tasks.withType<Test>().configureEach {
 }
 ```
 
-| Line | Why |
-|---|---|
+| Line                           | Why                                                                                                                                                                                                            |
+| ------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `isReturnDefaultValues = true` | Unit tests use a fake `android.jar` where every method throws "not mocked". With this flag they return a default value instead. Our code never relies on those values. Firebase's constructors just touch them |
-| `testLogging { events(...) }` | Without it, Gradle prints only `BUILD SUCCESSFUL`, and you can't see how many tests ran |
-| `exceptionFormat = FULL` | When a test fails, you see the real assertion message in the terminal |
+| `testLogging { events(...) }`  | Without it, Gradle prints only `BUILD SUCCESSFUL`, and you can't see how many tests ran                                                                                                                        |
+| `exceptionFormat = FULL`       | When a test fails, you see the real assertion message in the terminal                                                                                                                                          |
 
 Sync Gradle (the elephant icon, or **File → Sync Project with Gradle Files**).
 

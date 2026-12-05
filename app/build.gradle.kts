@@ -1,3 +1,5 @@
+import org.gradle.api.tasks.testing.logging.TestExceptionFormat
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
@@ -38,6 +40,17 @@ android {
         compose = true
         buildConfig = true
     }
+    testOptions {
+        unitTests {
+            isReturnDefaultValues = true      // toy phone doesn't crash
+            all {
+                it.testLogging {
+                    events("passed", "failed", "skipped")   // one line per test
+                    exceptionFormat = TestExceptionFormat.FULL  // full error message
+                }
+            }
+        }
+    }
 }
 
 dependencies {
@@ -71,7 +84,7 @@ dependencies {
     implementation(libs.kotlinx.coroutines.core)
     implementation(libs.kotlinx.coroutines.android)
     implementation(libs.kotlinx.coroutines.play.services)
-    // Iconsax
+
     // Firebase
     implementation(platform(libs.firebase.boom))
     implementation(libs.firebase.auth)
@@ -79,12 +92,12 @@ dependencies {
     implementation(libs.firebase.installations)
 
     testImplementation(libs.junit)
-    androidTestImplementation(platform(libs.androidx.compose.bom))
+    testImplementation(libs.kotlinx.coroutines.test)
+    testImplementation(libs.mockk)
+    testImplementation(libs.turbine)
     androidTestImplementation(libs.androidx.compose.ui.test.junit4)
     androidTestImplementation(libs.androidx.espresso.core)
     androidTestImplementation(libs.androidx.junit)
     debugImplementation(libs.androidx.compose.ui.test.manifest)
     debugImplementation(libs.androidx.compose.ui.tooling)
-
-
 }
