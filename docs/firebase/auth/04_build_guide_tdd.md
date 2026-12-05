@@ -345,11 +345,11 @@ class MainDispatcherRule(
 }
 ```
 
-| Code | Why |
-|---|---|
-| `TestWatcher` | A JUnit rule: `starting` runs before each test, `finished` after it |
+| Code                       | Why                                                                                                                                            |
+| -------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
+| `TestWatcher`              | A JUnit rule: `starting` runs before each test, `finished` after it                                                                            |
 | `UnconfinedTestDispatcher` | A `launch { }` starts **immediately**, up to its first real suspension. So right after `viewModel.onIntent(...)`, the state is already updated |
-| `resetMain()` | Without it, the next test class would still use the old dispatcher |
+| `resetMain()`              | Without it, the next test class would still use the old dispatcher                                                                             |
 
 ### Step 0.4 — `FakeErrorReporter`
 
