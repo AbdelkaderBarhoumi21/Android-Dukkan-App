@@ -806,6 +806,47 @@ No logic to unit-test here: these are configuration. Part J exercises `FirebaseA
     }
 ```
 
+#### `USE_FIREBASE_EMULATORS`, in simple words (read once)
+
+**`buildTypes`** builds the same code in different flavors, each with its own settings: `debug` is what you run while developing, `release` is the app you publish.
+
+**`buildConfigField(type, name, value)`** makes Gradle **generate a constant** in a class called `BuildConfig`. You never write that class:
+
+```kotlin
+// generated for you
+object BuildConfig {
+    const val USE_FIREBASE_EMULATORS = false
+}
+```
+
+Your code reads it like a **light switch**: the build file sets it, the code checks it. The value is written as text (`"false"`) because Gradle pastes it into the generated code. For the constant to exist, `buildFeatures { buildConfig = true }` must be on in `android { }`. It already is in this project.
+
+**What an emulator is here:** the Firebase Emulator Suite is a copy of Firebase (Auth, Firestore…) that runs on **your own computer**.
+
+| | Real Firebase | Emulator |
+|---|---|---|
+| Where it runs | Google's servers | Your computer |
+| Data | Real users and accounts | Fake data, gone when you stop it |
+| Risk | You can create real data by mistake | Safe to break things |
+| Quota | Counts against the Spark plan | Free, no limits |
+
+**Why both values are `false`:**
+
+| Build | Value | Why |
+|---|---|---|
+| `debug` | `false` | By default the app uses the real Firebase project. Set it to `true` only while you run the emulators (Part J), then rebuild |
+| `release` | `false`, **always** | A published app must never try to reach `10.0.2.2` (your computer). On a user's phone that address doesn't exist and sign-in would fail |
+
+```text
+Normal development:     debug   = false → real Firebase
+Using the emulator:     debug   = true  → FirebaseModule calls useEmulator("10.0.2.2", 9099)
+Published app:          release = false → real Firebase
+```
+
+- The value is **generated at build time**, so after changing it you must **rebuild**.
+- `FirebaseModule` (next file) is the only place that reads the flag.
+- `optimization { enable = false }` in `release` is a **different** setting, unrelated to the emulator. It turns code shrinking (R8) off, which makes release builds easier to debug while you develop. Turn it on before you publish, to make the app smaller.
+
 📄 **Replace:** `core/di/FirebaseModule.kt`
 
 ```kotlin

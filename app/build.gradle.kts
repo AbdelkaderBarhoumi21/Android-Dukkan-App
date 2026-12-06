@@ -26,7 +26,17 @@ android {
     }
 
     buildTypes {
+        // true = talk to the local Firebase Emulator Suite (Part J). false = the real project.
+        debug {
+            buildConfigField(
+                "boolean", "USE_FIREBASE_EMULATORS", "false"
+            )
+        }
         release {
+
+            buildConfigField(
+                "boolean", "USE_FIREBASE_EMULATORS", "false"
+            )
             optimization {
                 enable = false
             }
