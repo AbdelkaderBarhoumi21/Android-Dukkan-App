@@ -19,7 +19,7 @@ fun <E> AppCollectEffect(effect: Flow<E>, onEffect: suspend (E) -> Unit) {
     LaunchedEffect(effect, lifeCycleOwner) {
         lifeCycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
             // Main.immediate: an effect is never lost between emission and a recomposition.
-            withContext(Dispatchers.Main) {
+            withContext(Dispatchers.Main.immediate) {
                 effect.collect { currentOnEffect(it) }
             }
         }
