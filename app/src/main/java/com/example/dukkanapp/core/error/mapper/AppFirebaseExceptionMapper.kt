@@ -52,6 +52,8 @@ object AppFirebaseExceptionMapper {
             AuthErrorCode.QUOTA_EXCEEDED -> AppException.Auth.QuotaExceeded(e)
             AuthErrorCode.TOO_MANY_REQUESTS -> AppException.Network.TooManyRequests(e)
             AuthErrorCode.NETWORK_REQUEST_FAILED -> AppException.Network.NoConnection(e)
+            AuthErrorCode.PASSWORD_DOES_NOT_MEET_REQUIREMENTS -> AppException.Auth.PasswordRequirementsNotMet(e)
+            AuthErrorCode.MISSING_EMAIL -> AppException.Auth.InvalidEmail(e)
             else -> AppException.Unexpected(e)
 
         }
@@ -104,4 +106,6 @@ private object AuthErrorCode {
     const val QUOTA_EXCEEDED = "ERROR_QUOTA_EXCEEDED"
     const val TOO_MANY_REQUESTS = "ERROR_TOO_MANY_REQUESTS"
     const val NETWORK_REQUEST_FAILED = "ERROR_NETWORK_REQUEST_FAILED"
+    const val PASSWORD_DOES_NOT_MEET_REQUIREMENTS = "ERROR_PASSWORD_DOES_NOT_MEET_REQUIREMENTS"
+    const val MISSING_EMAIL = "ERROR_MISSING_EMAIL"
 }
