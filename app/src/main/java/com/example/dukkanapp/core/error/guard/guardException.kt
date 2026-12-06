@@ -21,7 +21,7 @@ inline fun <T> guardException(block: () -> T): T = try {
 
 /** Same contract for real-time listeners (`snapshots()`). */
 fun <T> Flow<T>.guardException(): Flow<T> =
-    catch { e -> if (e is CancellationException) e else throw AppFirebaseExceptionMapper.map(e) }
+    catch { e -> if (e is CancellationException) throw e else throw AppFirebaseExceptionMapper.map(e) }
 
 /** Same contract as [guardException], for on-device storage (DataStore). */
 inline fun <T> guardLocalException(block: () -> T): T = try {
@@ -33,4 +33,4 @@ inline fun <T> guardLocalException(block: () -> T): T = try {
 }
 
 fun <T> Flow<T>.guardLocalException(): Flow<T> =
-    catch { e -> throw e as? CancellationException ?: AppFirebaseExceptionMapper.map(e) }
+    catch { e -> throw e as? CancellationException ?: AppLocalExceptionMapper.map(e) }

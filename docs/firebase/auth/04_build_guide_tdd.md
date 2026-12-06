@@ -670,6 +670,38 @@ class GuardExceptionTest {
 | `.toList()` | Collects the Flow. That's what makes it run |
 | `is CancellationException` + message, not `assertSame` | Coroutines may copy an exception when it crosses a suspension (to give a better stack trace). The type and message stay the same |
 
+#### `runCatching`, in simple words (read once)
+
+`runCatching { … }` runs the code in the braces and **catches any exception**, so the test itself doesn't crash. It puts the outcome in a box called `Result`.
+
+Real-life example: a safety net under a trapeze artist. If they fall (an exception), the net catches them and you can look at what happened.
+
+```kotlin
+val thrown = runCatching {
+    guardException { throw FirebaseNetworkException("offline") }
+}.exceptionOrNull()
+```
+
+```text
+1. guardException runs the block
+2. The block throws FirebaseNetworkException("offline")
+3. guardException converts it and throws AppException.Network.NoConnection
+4. runCatching catches that exception (the net)
+5. exceptionOrNull() takes it out of the box → thrown
+6. assertTrue(thrown is AppException.Network.NoConnection)
+```
+
+| Code inside `runCatching` | `getOrNull()` | `exceptionOrNull()` |
+|---|---|---|
+| Works and returns `5` | `5` | `null` |
+| Throws an `IOException` | `null` | the `IOException` |
+
+- **Where it comes from:** the Kotlin standard library (`kotlin.Result`), not Android and not your project. No import is needed, and it works in plain JVM unit tests.
+- **Why we use it in tests:** `guardException` is *supposed* to throw. `runCatching` lets the test **look at** the thrown exception instead of crashing.
+- **If nothing is thrown:** `exceptionOrNull()` is `null`, so `assertTrue(thrown is …)` fails. That is correct: "it should have thrown but didn't".
+- **Alternative:** JUnit's `assertThrows(SomeException::class.java) { … }` does the same with less code. It fails if nothing is thrown or the type is different.
+- **Production warning:** inside a `suspend` function, `runCatching` also catches `CancellationException`, which can break coroutine cancellation. In **tests** this is fine. In **app code**, use `try/catch` and rethrow cancellation (this is what `guardException` does).
+
 ▶️ **Run it (red first):**
 
 ```bash
