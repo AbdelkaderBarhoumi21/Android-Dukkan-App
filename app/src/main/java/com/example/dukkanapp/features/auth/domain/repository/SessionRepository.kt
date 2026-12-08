@@ -6,7 +6,7 @@ package com.example.dukkanapp.features.auth.domain.repository
  * this decides whether we keep it
  */
 interface SessionRepository {
-    suspend fun SetRememberMe(enabled: Boolean)
+    suspend fun setRememberMe(enabled: Boolean)
     suspend fun isRememberMeEnabled(): Boolean
     suspend fun clear()
 }
