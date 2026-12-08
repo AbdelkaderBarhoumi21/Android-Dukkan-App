@@ -6,6 +6,7 @@ import com.example.dukkanapp.features.auth.domain.model.AuthUser
 import com.example.dukkanapp.features.auth.domain.model.SignInOutcome
 import com.example.dukkanapp.features.auth.domain.model.SocialCredential
 
+/** Identity only (Firebase Auth). The profile document is UserRepository's job. Never throws. */
 interface AuthRepository {
     /** Cached on disk by Firebase: no network call, safe at app start. null = signed out. */
     val currentUser: AuthUser?
