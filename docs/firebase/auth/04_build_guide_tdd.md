@@ -1,4 +1,4 @@
-# 04: Build It Step by Step, With a Test After Every File
+ # 04: Build It Step by Step, With a Test After Every File
 
 **Start coding here.** This guide gives you every file of the Firebase auth feature **in the order you type it**, and right after each file that has logic, its **unit test**. You run that one test, see it pass, and only then go on. Nothing is left for "write all the tests at the end".
 
