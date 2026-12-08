@@ -1,5 +1,6 @@
 package com.example.dukkanapp.features.auth.domain.repository
 
+import com.example.dukkanapp.core.error.EmptyResult
 import com.example.dukkanapp.features.auth.domain.model.AuthUser
 import com.example.dukkanapp.features.auth.domain.model.NewUserProfile
 
@@ -8,5 +9,5 @@ interface UserRepository {
         user: AuthUser,
         languageCode: String,
         newProfile: NewUserProfile?,
-    )
+    ): EmptyResult
 }
