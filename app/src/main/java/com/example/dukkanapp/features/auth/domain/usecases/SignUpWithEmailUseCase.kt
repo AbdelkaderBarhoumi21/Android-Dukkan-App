@@ -18,7 +18,7 @@ data class SignUpWithEmailUseCaseParams(
     val password: String,
     val marketingOptIn: Boolean
 ) {
-    override fun toString(): String = "Params(fullName = $fullName, email=$email, password=****"
+    override fun toString(): String = "Params(fullName = $fullName, email=$email, password=****)"
 }
 
 class SignUpWithEmailUseCase @Inject constructor(

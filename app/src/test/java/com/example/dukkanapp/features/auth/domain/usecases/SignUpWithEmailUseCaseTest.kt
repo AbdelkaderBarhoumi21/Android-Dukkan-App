@@ -115,12 +115,12 @@ class SignUpWithEmailUseCaseTest {
         }
         coVerify(exactly = 0) { sessionRepository.setRememberMe(any()) }
         coVerify(exactly = 0) {
-            syncSignedInUser(SyncSignedInUserUseCaseParams(any(), any()))
+            syncSignedInUser(any())
         }
     }
 
     @Test
     fun `Params never prints the password`() {
-        assertFalse(params.toString().contains("secret123"))
+        assertFalse(params.toString().contains(params.password))
     }
 }
