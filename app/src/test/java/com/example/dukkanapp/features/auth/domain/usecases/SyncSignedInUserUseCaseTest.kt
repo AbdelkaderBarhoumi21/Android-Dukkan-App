@@ -39,17 +39,21 @@ class SyncSignedInUserUseCaseTest {
             userRepo.createOrSyncProfile(any(), any(), any())
         } returns AppResult.Success(Unit)
         // act
-        useCase(user, profile)
+        val result = useCase(SyncSignedInUserUseCaseParams(user, profile))
         // assert: called exactly once, with these exact arguments
         coVerify(exactly = 1) { userRepo.createOrSyncProfile(user, "fr", profile) }
+        assertEquals(AppResult.Success(Unit), result)
     }
 
     @Test
-    fun `never fails when the profile write fails`() = runTest {
+    fun `returns the failure when the profile write fails`() = runTest {
         coEvery { userRepo.createOrSyncProfile(any(), any(), any()) } returns
                 AppResult.Failure(AppFailure.Data.PermissionDenied)
 
-        useCase(user) // the test passes if nothing is thrown
+        // Nothing is thrown: the failure comes back as a value.
+        val result = useCase(SyncSignedInUserUseCaseParams(user))
+
+        assertEquals(AppResult.Failure(AppFailure.Data.PermissionDenied), result)
     }
 
     @Test
@@ -59,9 +63,10 @@ class SyncSignedInUserUseCaseTest {
             userRepo.createOrSyncProfile(any(), any(), any())
         } coAnswers { awaitCancellation() }
 
-        useCase(user)
+        val result = useCase(SyncSignedInUserUseCaseParams(user))
 
         // Virtual time: runTest skips the 5 s instantly, but the clock still says 5000.
         assertEquals(5_000L, currentTime)
+        assertEquals(AppResult.Failure(AppFailure.Network.ServiceUnavailable), result)
     }
 }
