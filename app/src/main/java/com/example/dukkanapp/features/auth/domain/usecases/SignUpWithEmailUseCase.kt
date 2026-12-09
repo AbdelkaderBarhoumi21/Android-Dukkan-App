@@ -36,12 +36,14 @@ class SignUpWithEmailUseCase @Inject constructor(
         ).map { user ->
             val emailSend = authRepository.sendEmailVerification(languageCode) is AppResult.Success
             sessionRepository.setRememberMe(true)
+            // Best effort: the account exists even if the profile write fails.
             syncSignedInUser(
-                user = user,
-                newProfile = NewUserProfile.fromFullName(
-                    params.fullName, params.marketingOptIn
+                SyncSignedInUserUseCaseParams(
+                    user = user,
+                    newProfile = NewUserProfile.fromFullName(
+                        params.fullName, params.marketingOptIn
+                    )
                 )
-
             )
 
             SignUpOutCome(
