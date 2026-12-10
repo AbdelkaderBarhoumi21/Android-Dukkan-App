@@ -34,16 +34,7 @@ class SignInWithEmailUseCaseTest {
     @Before
     fun setUp() {
         coEvery { sessionRepository.setRememberMe(any()) } just Runs
-        coEvery {
-            syncSignedInUser(
-                SyncSignedInUserUseCaseParams(
-                    any(),
-                    any()
-                )
-            )
-        } returns AppResult.Success(
-            Unit
-        )
+        coEvery { syncSignedInUser(any()) } returns AppResult.Success(Unit)
     }
 
     @Test
