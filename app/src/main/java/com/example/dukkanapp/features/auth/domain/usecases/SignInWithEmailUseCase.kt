@@ -11,7 +11,11 @@ data class SignInWithEmailUseCaseParams(
     val email: String,
     val password: String,
     val rememberMe: Boolean
-)
+) {
+    override fun toString(): String {
+        return "SignInWithEmailUseCaseParams(email=$email, password=***, rememberMe=$rememberMe)"
+    }
+}
 
 class SignInWithEmailUseCase(
     private val authRepository: AuthRepository,
