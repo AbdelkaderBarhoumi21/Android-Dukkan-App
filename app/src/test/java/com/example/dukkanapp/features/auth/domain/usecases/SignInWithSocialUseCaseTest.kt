@@ -33,13 +33,7 @@ class SignInWithSocialUseCaseTest {
         coEvery {
             sessionRepository.setRememberMe(any())
         } just Runs
-        coEvery {
-            syncSignedInUser(
-                SyncSignedInUserUseCaseParams(
-                    any(), any()
-                )
-            )
-        } returns AppResult.Success(Unit)
+        coEvery { syncSignedInUser(any()) } returns AppResult.Success(Unit)
     }
 
     @Test
@@ -67,6 +61,6 @@ class SignInWithSocialUseCaseTest {
             result
         )
         coVerify(exactly = 0) { sessionRepository.setRememberMe(any()) }
-        coVerify(exactly = 0) { syncSignedInUser(SyncSignedInUserUseCaseParams(any(), any())) }
+        coVerify(exactly = 0) { syncSignedInUser(any()) }
     }
 }
