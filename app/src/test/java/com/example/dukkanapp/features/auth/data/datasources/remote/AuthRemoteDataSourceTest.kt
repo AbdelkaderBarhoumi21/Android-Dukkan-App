@@ -1,7 +1,6 @@
-package com.example.dukkanapp.features.auth.data.datasources
+package com.example.dukkanapp.features.auth.data.datasources.remote
 
 import com.example.dukkanapp.core.error.AppException
-import com.example.dukkanapp.features.auth.data.datasources.remote.AuthRemoteDataSource
 import com.example.dukkanapp.testutil.fakeFirebaseUser
 import com.google.android.gms.tasks.Tasks
 import com.google.firebase.auth.AuthResult
@@ -18,9 +17,7 @@ import io.mockk.slot
 import io.mockk.verify
 import io.mockk.verifyOrder
 import kotlinx.coroutines.test.runTest
-import org.junit.Assert.assertEquals
-import org.junit.Assert.assertSame
-import org.junit.Assert.assertTrue
+import org.junit.Assert
 import org.junit.Test
 
 class AuthRemoteDataSourceTest {
@@ -41,7 +38,7 @@ class AuthRemoteDataSourceTest {
 
         val result = dataSource.createUser("amira@example.com", "secret123")
 
-        assertSame(user, result)
+        Assert.assertSame(user, result)
     }
 
     @Test
@@ -61,7 +58,7 @@ class AuthRemoteDataSourceTest {
             )
         }.exceptionOrNull()
 
-        assertTrue(thrown is AppException.Auth.EmailAlreadyInUse)
+        Assert.assertTrue(thrown is AppException.Auth.EmailAlreadyInUse)
     }
 
     @Test
@@ -77,7 +74,7 @@ class AuthRemoteDataSourceTest {
             )
         }.exceptionOrNull()
 
-        assertTrue(thrown is AppException.Auth.NoCurrentUser)
+        Assert.assertTrue(thrown is AppException.Auth.NoCurrentUser)
     }
 
     @Test
@@ -93,7 +90,7 @@ class AuthRemoteDataSourceTest {
 
         val thrown =
             runCatching { dataSource.signInWithEmail("ab@gmail.com", "wrong") }.exceptionOrNull()
-        assertTrue(thrown is AppException.Auth.InvalidCredential)
+        Assert.assertTrue(thrown is AppException.Auth.InvalidCredential)
     }
 
     @Test
@@ -104,7 +101,7 @@ class AuthRemoteDataSourceTest {
         } returns Tasks.forResult<Void>(null)
 
         dataSource.updateDisplayName(user, "Abdelkader Barhoumi")
-        assertEquals("Abdelkader Barhoumi", request.captured.displayName)
+        Assert.assertEquals("Abdelkader Barhoumi", request.captured.displayName)
     }
 
     @Test
@@ -136,7 +133,7 @@ class AuthRemoteDataSourceTest {
             dataSource.sendEmailVerification("fr")
         }.exceptionOrNull()
 
-        assertTrue(thrown is AppException.Auth.NoCurrentUser)
+        Assert.assertTrue(thrown is AppException.Auth.NoCurrentUser)
     }
 
     @Test
@@ -151,7 +148,7 @@ class AuthRemoteDataSourceTest {
         verify(exactly = 1) {
             user.reload()
         }
-        assertSame(
+        Assert.assertSame(
             user, result
         )
     }
