@@ -24,5 +24,4 @@ class SessionRepositoryImpl @Inject constructor(
     override suspend fun clear() {
         failureMapper.guardFailure { local.clear() }
     }
-
 }

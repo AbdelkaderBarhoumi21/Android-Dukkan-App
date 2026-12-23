@@ -42,5 +42,4 @@ class SessionRepositoryImplTest {
 
         repository.setRememberMe(true)
     }
-
 }
