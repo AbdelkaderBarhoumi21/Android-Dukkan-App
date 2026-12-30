@@ -4178,6 +4178,104 @@ class EmailVerificationViewModel @Inject constructor(
     }
 }
 ```
+What the test needs
+
+@get:Rule val mainDispatcherRule = MainDispatcherRule()   // 1. fake the main thread
+private val signUpWithEmail = mockk<SignUpWithEmailUseCase>()   // 2. fake use case (no Firebase)
+private lateinit var viewModel: SignUpViewModel                  // 3. the REAL ViewModel
+The idea is that you test the real ViewModel, and fake everything below it. You tell the fake use case what to answer, then check what the ViewModel does with the answer.
+
+The order JUnit runs things
+
+Rule starts        → Dispatchers.Main = test dispatcher       (MainDispatcherRule.starting)
+@Before setUp()    → viewModel = SignUpViewModel(fake use case)   (new ViewModel for every test)
+@Test runs         → your test
+Rule finishes      → Dispatchers.Main reset                    (MainDispatcherRule.finished)
+The rule goes first, so Dispatchers.Main is already fake when the ViewModel is created. Each test also gets a fresh ViewModel, so no test leaks into another.
+
+The dispatcher is UnconfinedTestDispatcher, so viewModelScope.launch { } runs immediately. When onIntent(SignUpClicked) returns, the ViewModel has already called the use case and handled the answer. That's why the test can check the result on the very next line.
+
+Two ways the ViewModel talks to the screen
+Your AppViewModel has two outputs, and they are read differently in tests:
+
+State	Effect
+What it is	What the screen shows now (text, errors, spinner)	A one-time event (navigate, toast)
+Type	StateFlow	Channel (as a Flow)
+Always has a value?	Yes, the latest one	No, only when something happened
+In a test	viewModel.state.value (just read it)	viewModel.effect.test { awaitItem() }
+Why effects use a channel: a navigation event must happen once. If it were state, rotating the phone would navigate again. A channel hands each effect to one collector, then it's gone. It's UNLIMITED, so effects wait in line until someone collects them.
+
+effect.test { } (Turbine)
+Turbine is a small library for testing flows one item at a time.
+
+
+viewModel.onIntent(SignUpIntent.SignUpClicked)      // 1. act: the effect is sent and waits in the channel
+
+viewModel.effect.test {                              // 2. start collecting
+    assertEquals(NavigateToEmailVerification(...), awaitItem())   // 3. take the next item
+}
+
+Channel (waiting line)
+  [ NavigateToEmailVerification ]  ← sent during step 1
+         │
+         ▼  step 2: test { } begins collecting
+   awaitItem()  → hands over that item → assertEquals checks it
+awaitItem() waits for the next effect. If none comes within about 3 seconds (real time), the test fails with a clear message.
+At the end of test { }, Turbine fails the test if there are unconsumed effects left. So if the ViewModel sent a toast and a navigation but you only check one, the test fails. That keeps your tests honest.
+expectNoEvents() checks that nothing was sent (used in the guide's other tests).
+You can act first and read effects afterwards only because the channel keeps them. The order is "act, then collect".
+
+CompletableDeferred: a promise you finish by hand
+It's used in the double-tap test. The problem: the fake use case normally answers instantly, so the ViewModel finishes before the second tap. To test "second tap while the first is still running", the first call must stay unfinished.
+
+
+val pending = CompletableDeferred<AppResult<SignUpOutCome>>()   // an empty box
+coEvery { signUpWithEmail(any()) } coAnswers { pending.await() } // "when called, wait until the box is filled"
+Think of an order ticket for a pizza that isn't ready: whoever calls await() stands waiting until you decide the pizza is done.
+
+The test, step by step:
+
+
+fillValidForm()
+
+onIntent(SignUpClicked)  #1
+   → validation passes
+   → isLoading = true
+   → calls the use case → pending.await() → STUCK, waiting (a sign-up "in progress")
+
+onIntent(SignUpClicked)  #2
+   → current.isLoading is true  →  return   ← ignored!
+
+coVerify(exactly = 1) { signUpWithEmail(any()) }   → only ONE call happened ✅
+
+pending.complete(Success(...))    → fills the box, so call #1 finally finishes (clean-up)
+pending.complete(value) is you saying "the pizza is ready", so the stuck await() returns that value.
+If you removed the if (current.isLoading) return line, the second tap would call the use case again, and exactly = 1 would fail. That's the bug this test protects against.
+The last complete(...) isn't a check. It lets the waiting coroutine end, so nothing is left hanging when the test finishes.
+What each test proves
+Test	Arrange	Check
+Empty form	nothing typed	Each field has its own error; the use case was never called (exactly = 0)
+Trims name and email	form with spaces around the name and email	slot captures the params: name and email are trimmed, the password is not
+Success	use case returns Success(verificationEmailSent = true)	Effect NavigateToEmailVerification(email, emailJustSent = true)
+Email failed	use case returns Success(verificationEmailSent = false)	Same navigation, but emailJustSent = false
+Failure	use case returns Failure(EmailAlreadyInUse)	isLoading is false, and effect ShowToast(...)
+Double tap	use case never finishes (CompletableDeferred)	Only one use case call
+A correction to what I said earlier
+I said the spinner not stopping on success looked like a bug. Your success test says it's deliberate:
+
+
+// The spinner stays on while the screen leaves.
+assertTrue(viewModel.state.value.isLoading)
+That's a reasonable choice: it avoids flashing the normal button for a moment before the screen changes. The trade-off is still the Back case, where the user returns to a form that shows a spinner. You can keep it as designed. If you want to handle Back, reset isLoading when the screen comes back.
+
+The pattern to reuse for any ViewModel
+
+1. @get:Rule MainDispatcherRule()       → fake the main thread
+2. mockk the use cases                  → no Firebase
+3. coEvery { useCase(any()) } returns … → pick the scenario (or CompletableDeferred to freeze it)
+4. viewModel.onIntent(...)              → act, like the screen
+5. viewModel.state.value                → check what the screen would show
+6. viewModel.effect.test { awaitItem() }→ check one-time events
 
 📄 **Create the test:** `…/features/auth/presentation/logic/emailverification/EmailVerificationViewModelTest.kt`
 
