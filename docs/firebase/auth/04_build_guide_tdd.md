@@ -1,4 +1,4 @@
- # 04: Build It Step by Step, With a Test After Every File
+# 04: Build It Step by Step, With a Test After Every File
 
 **Start coding here.** This guide gives you every file of the Firebase auth feature **in the order you type it**, and right after each file that has logic, its **unit test**. You run that one test, see it pass, and only then go on. Nothing is left for "write all the tests at the end".
 
@@ -7,6 +7,8 @@
 **Not in this guide (later):** Facebook ([doc 03 Part F](03_screen_flows.md#part-f-facebook-login-continue-with-facebook-021-and-022)), the `devices` document ([doc 02 Part E § 9.4–9.6](02_architecture_and_code.md#part-e-data-layer-firestore-usersuid-devices-and-di)), release keys ([doc 01 Part B](01_console_setup.md#part-b-debug-vs-release-keys-sharing-an-apk-other-stores-do-this-later)).
 
 **What you will have at the end:** 147 unit tests (JVM, no phone needed) and 3 integration tests against the Firebase Auth Emulator.
+
+> 💡 **Something not clear?** [Doc 06](06_questions_and_explanations.md) answers the questions asked while building this, in simple words.
 
 > ⚠️ **Honest note:** the code and tests here follow docs 02 and 03 and your current code exactly. I wrote them carefully, but I did **not** run them on your machine. If a test fails in a way the guide doesn't explain, stop at that step and ask: fixing it there is easy, fixing it ten steps later is not.
 
@@ -670,37 +672,7 @@ class GuardExceptionTest {
 | `.toList()` | Collects the Flow. That's what makes it run |
 | `is CancellationException` + message, not `assertSame` | Coroutines may copy an exception when it crosses a suspension (to give a better stack trace). The type and message stay the same |
 
-#### `runCatching`, in simple words (read once)
-
-`runCatching { … }` runs the code in the braces and **catches any exception**, so the test itself doesn't crash. It puts the outcome in a box called `Result`.
-
-Real-life example: a safety net under a trapeze artist. If they fall (an exception), the net catches them and you can look at what happened.
-
-```kotlin
-val thrown = runCatching {
-    guardException { throw FirebaseNetworkException("offline") }
-}.exceptionOrNull()
-```
-
-```text
-1. guardException runs the block
-2. The block throws FirebaseNetworkException("offline")
-3. guardException converts it and throws AppException.Network.NoConnection
-4. runCatching catches that exception (the net)
-5. exceptionOrNull() takes it out of the box → thrown
-6. assertTrue(thrown is AppException.Network.NoConnection)
-```
-
-| Code inside `runCatching` | `getOrNull()` | `exceptionOrNull()` |
-|---|---|---|
-| Works and returns `5` | `5` | `null` |
-| Throws an `IOException` | `null` | the `IOException` |
-
-- **Where it comes from:** the Kotlin standard library (`kotlin.Result`), not Android and not your project. No import is needed, and it works in plain JVM unit tests.
-- **Why we use it in tests:** `guardException` is *supposed* to throw. `runCatching` lets the test **look at** the thrown exception instead of crashing.
-- **If nothing is thrown:** `exceptionOrNull()` is `null`, so `assertTrue(thrown is …)` fails. That is correct: "it should have thrown but didn't".
-- **Alternative:** JUnit's `assertThrows(SomeException::class.java) { … }` does the same with less code. It fails if nothing is thrown or the type is different.
-- **Production warning:** inside a `suspend` function, `runCatching` also catches `CancellationException`, which can break coroutine cancellation. In **tests** this is fine. In **app code**, use `try/catch` and rethrow cancellation (this is what `guardException` does).
+> 💡 **Not clear?** See [what `runCatching` is for](06_questions_and_explanations.md#14-what-is-runcatching-for) and [what `.exceptionOrNull()` is for](06_questions_and_explanations.md#15-what-is-exceptionornull-for).
 
 ▶️ **Run it (red first):**
 
@@ -806,46 +778,7 @@ No logic to unit-test here: these are configuration. Part J exercises `FirebaseA
     }
 ```
 
-#### `USE_FIREBASE_EMULATORS`, in simple words (read once)
-
-**`buildTypes`** builds the same code in different flavors, each with its own settings: `debug` is what you run while developing, `release` is the app you publish.
-
-**`buildConfigField(type, name, value)`** makes Gradle **generate a constant** in a class called `BuildConfig`. You never write that class:
-
-```kotlin
-// generated for you
-object BuildConfig {
-    const val USE_FIREBASE_EMULATORS = false
-}
-```
-
-Your code reads it like a **light switch**: the build file sets it, the code checks it. The value is written as text (`"false"`) because Gradle pastes it into the generated code. For the constant to exist, `buildFeatures { buildConfig = true }` must be on in `android { }`. It already is in this project.
-
-**What an emulator is here:** the Firebase Emulator Suite is a copy of Firebase (Auth, Firestore…) that runs on **your own computer**.
-
-| | Real Firebase | Emulator |
-|---|---|---|
-| Where it runs | Google's servers | Your computer |
-| Data | Real users and accounts | Fake data, gone when you stop it |
-| Risk | You can create real data by mistake | Safe to break things |
-| Quota | Counts against the Spark plan | Free, no limits |
-
-**Why both values are `false`:**
-
-| Build | Value | Why |
-|---|---|---|
-| `debug` | `false` | By default the app uses the real Firebase project. Set it to `true` only while you run the emulators (Part J), then rebuild |
-| `release` | `false`, **always** | A published app must never try to reach `10.0.2.2` (your computer). On a user's phone that address doesn't exist and sign-in would fail |
-
-```text
-Normal development:     debug   = false → real Firebase
-Using the emulator:     debug   = true  → FirebaseModule calls useEmulator("10.0.2.2", 9099)
-Published app:          release = false → real Firebase
-```
-
-- The value is **generated at build time**, so after changing it you must **rebuild**.
-- `FirebaseModule` (next file) is the only place that reads the flag.
-- `optimization { enable = false }` in `release` is a **different** setting, unrelated to the emulator. It turns code shrinking (R8) off, which makes release builds easier to debug while you develop. Turn it on before you publish, to make the app smaller.
+> 💡 **Not clear?** See [what `USE_FIREBASE_EMULATORS` is](06_questions_and_explanations.md#37-what-is-use_firebase_emulators). After changing the value, rebuild the app.
 
 📄 **Replace:** `core/di/FirebaseModule.kt`
 
@@ -3239,6 +3172,8 @@ class SessionRepositoryImplTest {
 > - **Flow:** `UserRepositoryImpl` → `UserRemoteDataSource` → Firestore `users/{uid}` (a transaction).
 > - **Why now:** it's the last piece of the data layer. After D5, Hilt can build every use case, so the screens can use them.
 
+> 💡 **New to Firestore?** Start with [what you need to know about Firestore](06_questions_and_explanations.md#51-what-do-i-need-to-know-about-firestore).
+
 ### Step D1 — `FirestorePaths`
 
 📄 **Create:** `core/firebase/FirestorePaths.kt`
@@ -3741,6 +3676,8 @@ class XxxViewModelTest {
 - **State** is a `StateFlow`: read `viewModel.state.value` directly.
 - **Effects** go through a `Channel` that keeps them until someone collects. So you can act first and read the effects afterwards with `effect.test { awaitItem() }`.
 
+> 💡 **Not clear?** See [what `@get:Rule` and `MainDispatcherRule` do](06_questions_and_explanations.md#78-what-are-getrule-and-maindispatcherrule) and [how `SignUpViewModelTest` works](06_questions_and_explanations.md#79-how-does-signupviewmodeltest-work).
+
 ### Step E1 — `SignUpViewModel`
 
 📄 **Replace:** `features/auth/presentation/logic/signup/SignUpViewModel.kt`
@@ -4009,6 +3946,8 @@ Same as [doc 03 Part B § 2](03_screen_flows.md#2-emailverificationviewmodel), w
 | In a JVM unit test | ✗ needs Android's `Bundle` | ✓ `SavedStateHandle(mapOf("email" to …))` |
 | Risk | — | Renaming the property in `AppRoute` without renaming the key. The constants below sit next to a comment that says so |
 
+> 💡 **Not clear?** See [the flow with all the cases](06_questions_and_explanations.md#81-what-happens-in-emailverificationviewmodel), [the story and the 13 tests](06_questions_and_explanations.md#82-the-same-flow-as-a-story-and-its-13-tests) and [what `emailJustSent` is for](06_questions_and_explanations.md#83-what-is-emailjustsent-for).
+
 📄 **Replace:** `features/auth/presentation/logic/emailverification/EmailVerificationViewModel.kt`
 
 ```kotlin
@@ -4178,104 +4117,6 @@ class EmailVerificationViewModel @Inject constructor(
     }
 }
 ```
-What the test needs
-
-@get:Rule val mainDispatcherRule = MainDispatcherRule()   // 1. fake the main thread
-private val signUpWithEmail = mockk<SignUpWithEmailUseCase>()   // 2. fake use case (no Firebase)
-private lateinit var viewModel: SignUpViewModel                  // 3. the REAL ViewModel
-The idea is that you test the real ViewModel, and fake everything below it. You tell the fake use case what to answer, then check what the ViewModel does with the answer.
-
-The order JUnit runs things
-
-Rule starts        → Dispatchers.Main = test dispatcher       (MainDispatcherRule.starting)
-@Before setUp()    → viewModel = SignUpViewModel(fake use case)   (new ViewModel for every test)
-@Test runs         → your test
-Rule finishes      → Dispatchers.Main reset                    (MainDispatcherRule.finished)
-The rule goes first, so Dispatchers.Main is already fake when the ViewModel is created. Each test also gets a fresh ViewModel, so no test leaks into another.
-
-The dispatcher is UnconfinedTestDispatcher, so viewModelScope.launch { } runs immediately. When onIntent(SignUpClicked) returns, the ViewModel has already called the use case and handled the answer. That's why the test can check the result on the very next line.
-
-Two ways the ViewModel talks to the screen
-Your AppViewModel has two outputs, and they are read differently in tests:
-
-State	Effect
-What it is	What the screen shows now (text, errors, spinner)	A one-time event (navigate, toast)
-Type	StateFlow	Channel (as a Flow)
-Always has a value?	Yes, the latest one	No, only when something happened
-In a test	viewModel.state.value (just read it)	viewModel.effect.test { awaitItem() }
-Why effects use a channel: a navigation event must happen once. If it were state, rotating the phone would navigate again. A channel hands each effect to one collector, then it's gone. It's UNLIMITED, so effects wait in line until someone collects them.
-
-effect.test { } (Turbine)
-Turbine is a small library for testing flows one item at a time.
-
-
-viewModel.onIntent(SignUpIntent.SignUpClicked)      // 1. act: the effect is sent and waits in the channel
-
-viewModel.effect.test {                              // 2. start collecting
-    assertEquals(NavigateToEmailVerification(...), awaitItem())   // 3. take the next item
-}
-
-Channel (waiting line)
-  [ NavigateToEmailVerification ]  ← sent during step 1
-         │
-         ▼  step 2: test { } begins collecting
-   awaitItem()  → hands over that item → assertEquals checks it
-awaitItem() waits for the next effect. If none comes within about 3 seconds (real time), the test fails with a clear message.
-At the end of test { }, Turbine fails the test if there are unconsumed effects left. So if the ViewModel sent a toast and a navigation but you only check one, the test fails. That keeps your tests honest.
-expectNoEvents() checks that nothing was sent (used in the guide's other tests).
-You can act first and read effects afterwards only because the channel keeps them. The order is "act, then collect".
-
-CompletableDeferred: a promise you finish by hand
-It's used in the double-tap test. The problem: the fake use case normally answers instantly, so the ViewModel finishes before the second tap. To test "second tap while the first is still running", the first call must stay unfinished.
-
-
-val pending = CompletableDeferred<AppResult<SignUpOutCome>>()   // an empty box
-coEvery { signUpWithEmail(any()) } coAnswers { pending.await() } // "when called, wait until the box is filled"
-Think of an order ticket for a pizza that isn't ready: whoever calls await() stands waiting until you decide the pizza is done.
-
-The test, step by step:
-
-
-fillValidForm()
-
-onIntent(SignUpClicked)  #1
-   → validation passes
-   → isLoading = true
-   → calls the use case → pending.await() → STUCK, waiting (a sign-up "in progress")
-
-onIntent(SignUpClicked)  #2
-   → current.isLoading is true  →  return   ← ignored!
-
-coVerify(exactly = 1) { signUpWithEmail(any()) }   → only ONE call happened ✅
-
-pending.complete(Success(...))    → fills the box, so call #1 finally finishes (clean-up)
-pending.complete(value) is you saying "the pizza is ready", so the stuck await() returns that value.
-If you removed the if (current.isLoading) return line, the second tap would call the use case again, and exactly = 1 would fail. That's the bug this test protects against.
-The last complete(...) isn't a check. It lets the waiting coroutine end, so nothing is left hanging when the test finishes.
-What each test proves
-Test	Arrange	Check
-Empty form	nothing typed	Each field has its own error; the use case was never called (exactly = 0)
-Trims name and email	form with spaces around the name and email	slot captures the params: name and email are trimmed, the password is not
-Success	use case returns Success(verificationEmailSent = true)	Effect NavigateToEmailVerification(email, emailJustSent = true)
-Email failed	use case returns Success(verificationEmailSent = false)	Same navigation, but emailJustSent = false
-Failure	use case returns Failure(EmailAlreadyInUse)	isLoading is false, and effect ShowToast(...)
-Double tap	use case never finishes (CompletableDeferred)	Only one use case call
-A correction to what I said earlier
-I said the spinner not stopping on success looked like a bug. Your success test says it's deliberate:
-
-
-// The spinner stays on while the screen leaves.
-assertTrue(viewModel.state.value.isLoading)
-That's a reasonable choice: it avoids flashing the normal button for a moment before the screen changes. The trade-off is still the Back case, where the user returns to a form that shows a spinner. You can keep it as designed. If you want to handle Back, reset isLoading when the screen comes back.
-
-The pattern to reuse for any ViewModel
-
-1. @get:Rule MainDispatcherRule()       → fake the main thread
-2. mockk the use cases                  → no Firebase
-3. coEvery { useCase(any()) } returns … → pick the scenario (or CompletableDeferred to freeze it)
-4. viewModel.onIntent(...)              → act, like the screen
-5. viewModel.state.value                → check what the screen would show
-6. viewModel.effect.test { awaitItem() }→ check one-time events
 
 📄 **Create the test:** `…/features/auth/presentation/logic/emailverification/EmailVerificationViewModelTest.kt`
 

@@ -87,6 +87,7 @@ The details are in § 1 to § 6 below.
 | 03 | [03_screen_flows.md](03_screen_flows.md) | **The why, per screen.** A: sign up. B: verify email. C: log in, Remember Me, app start. D: forgot password. E: Google. F: Facebook. Each with its failure table and manual test | Open next to doc 04 |
 | 04 | [04_build_guide_tdd.md](04_build_guide_tdd.md) | **Start coding here.** Every file in the order you type it, its unit test right after, the command and the expected result (147 tests), plus an emulator integration test | While coding |
 | 05 | [05_rules_testing_checklist.md](05_rules_testing_checklist.md) | Security rules for `users` / `devices`, the emulator, the full manual test matrix, the final checklist | After coding |
+| 06 | [06_questions_and_explanations.md](06_questions_and_explanations.md) | **Questions and answers.** 42 questions asked while building, explained in simple words with flows and examples | When something in doc 04 isn't clear |
 
 **How docs 02, 03 and 04 fit together:** doc 04 is the order and the tests; docs 02 and 03 hold the long explanation of the same code. Every step of doc 04 links to the matching part.
 
