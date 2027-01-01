@@ -3,13 +3,20 @@ package com.example.dukkanapp.features.auth.presentation.logic.emailverification
 import androidx.annotation.StringRes
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.viewModelScope
-import androidx.navigation.toRoute
 import com.example.dukkanapp.R
 import com.example.dukkanapp.core.common.components.feedback.AppToastMessage
 import com.example.dukkanapp.core.common.components.feedback.AppToastType
+import com.example.dukkanapp.core.common.components.feedback.toToastMessage
 import com.example.dukkanapp.core.common.mvi.AppViewModel
 import com.example.dukkanapp.core.common.text.AppUiText
-import com.example.dukkanapp.core.navigation.AppRoute
+import com.example.dukkanapp.core.error.AppFailure
+import com.example.dukkanapp.core.error.fold
+import com.example.dukkanapp.core.usecase.NoParams
+import com.example.dukkanapp.features.auth.domain.model.AuthUser
+import com.example.dukkanapp.features.auth.domain.usecases.CheckEmailVerificationUseCase
+import com.example.dukkanapp.features.auth.domain.usecases.GetCurrentUserUseCase
+import com.example.dukkanapp.features.auth.domain.usecases.SendEmailVerificationUseCase
+import com.example.dukkanapp.features.auth.domain.usecases.SignOutUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -19,17 +26,18 @@ import javax.inject.Inject
 @HiltViewModel
 class EmailVerificationViewModel @Inject constructor(
     savedStateHandle: SavedStateHandle,
+    getCurrentUser: GetCurrentUserUseCase,
+    private val checkEmailVerification: CheckEmailVerificationUseCase,
+    private val sendEmailVerification: SendEmailVerificationUseCase,
+    private val signOut: SignOutUseCase,
 ) : AppViewModel<EmailVerificationUiState, EmailVerificationIntent, EmailVerificationEffect>(
     initialState = EmailVerificationUiState(
-        // TODO(firebase): read it from GetCurrentUserUseCase()?.email instead of the route.
-        email = savedStateHandle.toRoute<AppRoute.EmailVerificationScreen>().email,
+        // Firebase is the source of truth; the route value is only a fallback.
+        email = getCurrentUser()?.email ?: savedStateHandle.get<String>(ARG_EMAIL).orEmpty(),
     ),
 ) {
-    /** True when sign-up has just sent the email, i.e. a brand-new account. */
-    private val emailJustSent = savedStateHandle.toRoute<AppRoute.EmailVerificationScreen>().emailJustSent
-
-    /** "Amira Ben Salah" → "Amira", for the All set greeting. TODO(firebase): currentUser.displayName. */
-    private val firstName = ""
+    /** True when sign-up has just sent the email, i.e. a brand-new account (→ 02.5 All set). */
+    private val emailJustSent = savedStateHandle.get<Boolean>(ARG_EMAIL_JUST_SENT) ?: false
 
     private var checkJob: Job? = null
     private var cooldownJob: Job? = null
@@ -47,6 +55,7 @@ class EmailVerificationViewModel @Inject constructor(
             EmailVerificationIntent.OpenEmailAppClicked -> sendEffect(EmailVerificationEffect.OpenEmailApp)
             EmailVerificationIntent.EmailAppUnavailable ->
                 showToast(R.string.email_verification_no_email_app, AppToastType.Error)
+
             EmailVerificationIntent.NotVerifiedDismissed -> setState { copy(isNotVerified = false) }
             EmailVerificationIntent.ChangeEmailClicked -> signOutAndLeave(toSignUp = true)
             EmailVerificationIntent.BackClicked -> signOutAndLeave()
@@ -54,27 +63,42 @@ class EmailVerificationViewModel @Inject constructor(
     }
 
     /**
-     * [silent] = automatic check on resume: only navigates, never shows 02.7.
+     * [silent] = automatic check on resume: only navigates, never shows 02.7 or a toast.
      * One check at a time: a resume during a manual check doesn't start a second one.
      */
     private fun checkVerification(silent: Boolean) {
-        if (checkJob?.isActive == true) return
+        if (checkJob?.isActive == true || currentState.isSigningOut) return
         if (!silent) setState { copy(isChecking = true) }
 
         checkJob = viewModelScope.launch {
-            // TODO(firebase): checkEmailVerification()
-            //   .onSuccess { isVerified -> … same `when` as below … }
-            //   .onFailure { failure -> handleFailure(failure, silent) }
-            val isVerified = false
-            when {
-                isVerified -> sendEffect(
-                    if (emailJustSent) EmailVerificationEffect.NavigateToAllSet(firstName)
-                    else EmailVerificationEffect.NavigateToHome,
-                )
-                // Figma 02.7: the error toast replaces the steps card.
-                !silent -> setState { copy(isNotVerified = true) }
-            }
+            checkEmailVerification(NoParams).fold(
+                onSuccess = { user -> onUserReloaded(user, silent) },
+                onFailure = { failure -> onCheckFailed(failure, silent) },
+            )
             setState { copy(isChecking = false) }
+        }
+    }
+
+    private fun onUserReloaded(user: AuthUser, silent: Boolean) {
+        when {
+            user.isEmailVerified -> sendEffect(
+                if (emailJustSent) EmailVerificationEffect.NavigateToAllSet(user.firstName)
+                else EmailVerificationEffect.NavigateToHome,
+            )
+            // Figma 02.7: the error toast replaces the steps card.
+            !silent -> setState { copy(isNotVerified = true) }
+        }
+    }
+
+    private fun onCheckFailed(failure: AppFailure, silent: Boolean) {
+        when {
+            // Account deleted/disabled or signed out elsewhere: this screen can't recover.
+            failure == AppFailure.Auth.SessionExpired || failure == AppFailure.Auth.UserDisabled -> {
+                sendEffect(EmailVerificationEffect.ShowToast(failure.toToastMessage()))
+                signOutAndLeave()
+            }
+            // On resume, a network blip is not worth a red toast: the user didn't ask.
+            !silent -> sendEffect(EmailVerificationEffect.ShowToast(failure.toToastMessage()))
         }
     }
 
@@ -84,9 +108,17 @@ class EmailVerificationViewModel @Inject constructor(
         setState { copy(isResending = true, isNotVerified = false) }
 
         viewModelScope.launch {
-            // TODO(firebase): sendEmailVerification().onFailure { failure -> … ShowToast(failure.toToastMessage()) }
-            showToast(R.string.email_verification_resent_success, AppToastType.Success)
-            startResendCooldown()
+            sendEmailVerification(NoParams).fold(
+                onSuccess = {
+                    showToast(R.string.email_verification_resent_success, AppToastType.Success)
+                    startResendCooldown()
+                },
+                onFailure = { failure ->
+                    sendEffect(EmailVerificationEffect.ShowToast(failure.toToastMessage()))
+                    // Rate limited: still wait, otherwise the next tap fails the same way.
+                    if (failure == AppFailure.Network.RateLimited) startResendCooldown()
+                },
+            )
             setState { copy(isResending = false) }
         }
     }
@@ -95,9 +127,10 @@ class EmailVerificationViewModel @Inject constructor(
     private fun signOutAndLeave(toSignUp: Boolean = false) {
         if (currentState.isSigningOut) return
         setState { copy(isSigningOut = true) }
+        checkJob?.cancel()
 
         viewModelScope.launch {
-            // TODO(firebase): signOut()
+            signOut()
             sendEffect(
                 if (toSignUp) EmailVerificationEffect.NavigateToSignUp
                 else EmailVerificationEffect.NavigateToAuthOptions,
@@ -117,9 +150,23 @@ class EmailVerificationViewModel @Inject constructor(
     }
 
     private fun showToast(@StringRes titleRes: Int, type: AppToastType) =
-        sendEffect(EmailVerificationEffect.ShowToast(AppToastMessage(AppUiText.Res(titleRes), type)))
+        sendEffect(
+            EmailVerificationEffect.ShowToast(
+                AppToastMessage(
+                    AppUiText.Res(titleRes),
+                    type
+                )
+            )
+        )
 
     private companion object {
+        /**
+         * Property names of AppRoute.EmailVerificationScreen. Type-safe navigation stores each
+         * argument under its property name: rename both together.
+         */
+        const val ARG_EMAIL = "email"
+        const val ARG_EMAIL_JUST_SENT = "emailJustSent"
+
         const val RESEND_COOLDOWN_SECONDS = 60
         const val ONE_SECOND_MS = 1_000L
     }
